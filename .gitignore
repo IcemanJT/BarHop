@@ -5,9 +5,6 @@ target/
 *.war
 *.ear
 
-# Maven
-.mvn/wrapper/maven-wrapper.jar
-
 # Node / React
 node_modules/
 dist/
