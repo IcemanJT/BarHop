@@ -27,3 +27,21 @@ barhop/
   frontend/
   docs/
   docker-compose.yml
+```
+
+## Running locally
+
+### Backend
+
+```bash
+cd backend
+./mvnw spring-boot:run
+```
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
