@@ -1,19 +1,29 @@
 # BarHop
 
-Aplikacja webowa do przeglądania barów i wydarzeń.
+BarHop is a web application for discovering bars and events.
 
-Stack:
+Users can:
+- view bars on a map,
+- browse events in bars,
+- join selected events,
+- view their joined events.
+
+## Tech stack
+
 - Backend: Java Spring Boot
 - Frontend: React + TypeScript
 - Database: PostgreSQL
 - Map: Leaflet + OpenStreetMap
 - Auth: JWT
 - Migrations: Flyway
-- Docker Compose
+- API docs: Swagger / OpenAPI
+- Runtime: Docker Compose
 
-# TODO:
-Jak uruchomić projekt
-Struktura projektu
-Endpointy
-Role użytkowników
-Autorzy / podział pracy
+## Project structure
+
+```text
+barhop/
+  backend/
+  frontend/
+  docs/
+  docker-compose.yml
