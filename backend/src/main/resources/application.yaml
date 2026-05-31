@@ -3,9 +3,9 @@ spring:
     name: backend
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/barhop
-    username: barhop
-    password: barhop
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:barhop}
+    username: ${POSTGRES_USER:barhop}
+    password: ${POSTGRES_PASSWORD:barhop}
     driver-class-name: org.postgresql.Driver
 
   jpa:

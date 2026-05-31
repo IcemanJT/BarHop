@@ -3,11 +3,11 @@ services:
     image: postgres:16
     container_name: barhop-postgres
     environment:
-      POSTGRES_DB: barhop
-      POSTGRES_USER: barhop
-      POSTGRES_PASSWORD: barhop
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT}:5432"
     volumes:
       - barhop-postgres-data:/var/lib/postgresql/data
 
