@@ -31,6 +31,13 @@ barhop/
 
 ## Running locally
 
+With docker desktop running: 
+
+```bash
+docker compose up --build -d 
+```
+Swagger: http://localhost:8080/swagger-ui/index.html
+
 ### Backend
 
 ```bash
