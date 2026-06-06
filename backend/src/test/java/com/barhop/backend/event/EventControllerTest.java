@@ -29,10 +29,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Controller tests (standalone MockMvc) – Spring 7 compatible.
- * No deprecated MappingJackson2HttpMessageConverter usage.
- */
+
 @ExtendWith(MockitoExtension.class)
 class EventControllerTest {
 
