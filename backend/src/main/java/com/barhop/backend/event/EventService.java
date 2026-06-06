@@ -46,10 +46,10 @@ public class EventService {
     }
 
     @Transactional(readOnly = true)
-    public List<EventResponse> search(String category, LocalDate date, Long barId) {
+    public List<EventResponse> search(String category, LocalDate date, Long barId, EventStatus status) {
         LocalDateTime dayStart = date != null ? date.atStartOfDay() : null;
         LocalDateTime dayEnd = date != null ? date.plusDays(1).atStartOfDay() : null;
-        return eventRepository.search(category, barId, dayStart, dayEnd)
+        return eventRepository.search(category, barId, dayStart, dayEnd, status)
                 .stream().map(EventResponse::from).toList();
     }
 
@@ -69,7 +69,7 @@ public class EventService {
         event.setEndTime(req.endTime());
         event.setCategory(req.category());
         event.setMaxParticipants(req.maxParticipants());
-        event.setStatus(EventStatus.ACTIVE);
+        // status = ACTIVE and createdAt are set by @PrePersist in Event
 
         return EventResponse.from(eventRepository.save(event));
     }

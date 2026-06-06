@@ -21,12 +21,14 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     List<Event> findByBarIdWithBar(@Param("barId") Long barId);
 
     /**
-     * Filtered search. Every filter is optional: a null argument disables that
-     * condition. Date filtering is expressed as a [dayStart, dayEnd) range.
+     * Filtered search. Every filter is optional: a null argument disables that condition.
+     * Date filtering is expressed as a [dayStart, dayEnd) range.
+     * {@code status} is required; the controller always provides a default of ACTIVE.
      */
     @Query("""
             SELECT e FROM Event e JOIN FETCH e.bar
-            WHERE (:category IS NULL OR e.category = :category)
+            WHERE e.status = :status
+              AND (:category IS NULL OR e.category = :category)
               AND (:barId IS NULL OR e.bar.id = :barId)
               AND (:dayStart IS NULL OR (e.startTime >= :dayStart AND e.startTime < :dayEnd))
             ORDER BY e.startTime ASC
@@ -34,5 +36,6 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     List<Event> search(@Param("category") String category,
                        @Param("barId") Long barId,
                        @Param("dayStart") LocalDateTime dayStart,
-                       @Param("dayEnd") LocalDateTime dayEnd);
+                       @Param("dayEnd") LocalDateTime dayEnd,
+                       @Param("status") EventStatus status);
 }

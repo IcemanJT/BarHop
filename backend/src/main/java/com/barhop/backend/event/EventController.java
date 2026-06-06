@@ -36,7 +36,9 @@ public class EventController {
 
     @Operation(
             summary = "Search events",
-            description = "Filter by category, date and/or bar. All parameters are optional."
+            description = "Filter by category, date, bar and/or status. " +
+                    "Defaults to ACTIVE events only. " +
+                    "Pass status=CANCELLED or status=FINISHED to browse historical events."
     )
     @GetMapping("/events/search")
     public List<EventResponse> search(
@@ -45,8 +47,10 @@ public class EventController {
             @Parameter(description = "Date in YYYY-MM-DD format")
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @Parameter(description = "Bar ID")
-            @RequestParam(required = false) Long barId) {
-        return eventService.search(category, date, barId);
+            @RequestParam(required = false) Long barId,
+            @Parameter(description = "Event status: ACTIVE (default), CANCELLED, FINISHED")
+            @RequestParam(required = false, defaultValue = "ACTIVE") EventStatus status) {
+        return eventService.search(category, date, barId, status);
     }
 
     @Operation(summary = "Get event details")

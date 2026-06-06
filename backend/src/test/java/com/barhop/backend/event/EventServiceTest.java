@@ -149,10 +149,10 @@ class EventServiceTest {
 
     @Test
     void search_filtersbyCategory() {
-        when(eventRepository.search("QUIZ_NIGHT", null, null, null))
+        when(eventRepository.search("QUIZ_NIGHT", null, null, null, EventStatus.ACTIVE))
                 .thenReturn(List.of(activeEvent));
 
-        List<EventResponse> result = eventService.search("QUIZ_NIGHT", null, null);
+        List<EventResponse> result = eventService.search("QUIZ_NIGHT", null, null, EventStatus.ACTIVE);
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).category()).isEqualTo("QUIZ_NIGHT");
@@ -160,9 +160,9 @@ class EventServiceTest {
 
     @Test
     void search_returnsEmpty_whenNoMatch() {
-        when(eventRepository.search("KARAOKE", null, null, null)).thenReturn(List.of());
+        when(eventRepository.search("KARAOKE", null, null, null, EventStatus.ACTIVE)).thenReturn(List.of());
 
-        assertThat(eventService.search("KARAOKE", null, null)).isEmpty();
+        assertThat(eventService.search("KARAOKE", null, null, EventStatus.ACTIVE)).isEmpty();
     }
 
     @Test
@@ -171,11 +171,26 @@ class EventServiceTest {
         LocalDateTime dayStart = date.atStartOfDay();
         LocalDateTime dayEnd = date.plusDays(1).atStartOfDay();
 
-        when(eventRepository.search(null, null, dayStart, dayEnd)).thenReturn(List.of());
+        when(eventRepository.search(null, null, dayStart, dayEnd, EventStatus.ACTIVE)).thenReturn(List.of());
 
-        eventService.search(null, date, null);
+        eventService.search(null, date, null, EventStatus.ACTIVE);
 
-        verify(eventRepository).search(null, null, dayStart, dayEnd);
+        verify(eventRepository).search(null, null, dayStart, dayEnd, EventStatus.ACTIVE);
+    }
+
+    @Test
+    void search_withCancelledStatus_passesCancelledToRepository() {
+        Event cancelledEvent = buildEvent(5L, bar, "Odwołany", EventStatus.CANCELLED,
+                FUTURE_START, FUTURE_END, "OTHER", 10);
+
+        when(eventRepository.search(null, null, null, null, EventStatus.CANCELLED))
+                .thenReturn(List.of(cancelledEvent));
+
+        List<EventResponse> result = eventService.search(null, null, null, EventStatus.CANCELLED);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).status()).isEqualTo(EventStatus.CANCELLED);
+        verify(eventRepository).search(null, null, null, null, EventStatus.CANCELLED);
     }
 
     @Test
