@@ -14,6 +14,11 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
+/**
+ * Temporary open security so the team can develop and test before the auth
+ * module exists. Person 1: add the JWT filter, then replace the final
+ * permitAll() with authenticated() and lock down the write endpoints.
+ */
 @Configuration
 public class SecurityConfig {
 

@@ -31,6 +31,7 @@ barhop/
 
 ## Running locally
 
+
 ### Google OAuth
 
 Create a local `.env` from the example file and paste your Google OAuth client ID:
@@ -58,6 +59,14 @@ For the frontend, set the same value in `frontend/.env`:
 ```env
 VITE_GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
 ```
+
+With docker desktop running: 
+
+```bash
+docker compose up --build -d 
+```
+Swagger: http://localhost:8080/swagger-ui/index.html
+
 
 ### Backend
 
