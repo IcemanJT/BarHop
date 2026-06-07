@@ -1,9 +1,9 @@
 spring:
   application:
-    name: backend
+    name: barhop-backend
 
   datasource:
-    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:barhop}
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:barhop}
     username: ${POSTGRES_USER:barhop}
     password: ${POSTGRES_PASSWORD:barhop}
     driver-class-name: org.postgresql.Driver
@@ -11,8 +11,33 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
-    show-sql: true
+    open-in-view: false
 
   flyway:
     enabled: true
     locations: classpath:db/migration
+
+  web:
+    error:
+      include-message: always
+      include-binding-errors: always
+
+server:
+  port: ${BACKEND_PORT:8080}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: alpha
+    tagsSorter: alpha
+    tryItOutEnabled: true
+  show-actuator: false
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:barhop-local-dev-secret-change-before-production}
+    expiration-seconds: 86400
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}

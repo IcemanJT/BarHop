@@ -31,6 +31,34 @@ barhop/
 
 ## Running locally
 
+### Google OAuth
+
+Create a local `.env` from the example file and paste your Google OAuth client ID:
+
+```bash
+cp .env.example .env
+```
+
+When running the backend, expose the same client ID as an environment variable before starting Spring Boot.
+
+macOS / Linux:
+
+```bash
+export GOOGLE_CLIENT_ID="your-google-client-id.apps.googleusercontent.com"
+```
+
+Windows PowerShell:
+
+```powershell
+$env:GOOGLE_CLIENT_ID="your-google-client-id.apps.googleusercontent.com"
+```
+
+For the frontend, set the same value in `frontend/.env`:
+
+```env
+VITE_GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+```
+
 ### Backend
 
 ```bash

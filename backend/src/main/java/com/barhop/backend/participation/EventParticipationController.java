@@ -1,5 +1,7 @@
 package com.barhop.backend.participation;
 
+import com.barhop.backend.auth.AuthPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,17 +19,17 @@ public class EventParticipationController {
     @PostMapping("/events/{eventId}/join")
     public ParticipationDto joinEvent(
             @PathVariable Long eventId,
-            @RequestHeader("X-User-Id") Long userId
+            @AuthenticationPrincipal AuthPrincipal principal
     ) {
-        return service.joinEvent(eventId, userId);
+        return service.joinEvent(eventId, principal.id());
     }
 
     @DeleteMapping("/events/{eventId}/leave")
     public ParticipationDto leaveEvent(
             @PathVariable Long eventId,
-            @RequestHeader("X-User-Id") Long userId
+            @AuthenticationPrincipal AuthPrincipal principal
     ) {
-        return service.leaveEvent(eventId, userId);
+        return service.leaveEvent(eventId, principal.id());
     }
 
     @GetMapping("/events/{eventId}/participants")
@@ -37,9 +39,9 @@ public class EventParticipationController {
 
     @GetMapping("/users/me/participations")
     public List<ParticipationDto> getMyParticipations(
-            @RequestHeader("X-User-Id") Long userId
+            @AuthenticationPrincipal AuthPrincipal principal
     ) {
-        return service.getMyParticipations(userId);
+        return service.getMyParticipations(principal.id());
     }
 
     @GetMapping("/events/{eventId}/capacity")
