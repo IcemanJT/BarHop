@@ -62,3 +62,15 @@ export type Participation = {
   status: ParticipationStatus;
   joinedAt: string;
 };
+
+export type Bar = {
+  id: number;
+  name: string;
+  description: string | null;
+  address: string;
+  latitude: string | number | null;
+  longitude: string | number | null;
+  openingHours: string | null;
+  ownerId: number | null;
+  createdAt: string | null;
+};
