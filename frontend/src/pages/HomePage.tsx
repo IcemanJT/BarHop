@@ -15,6 +15,9 @@ export function HomePage() {
             <Link className="button-link" to="/login">
               Kontynuuj z Google
             </Link>
+            <Link className="button-link secondary" to="/events">
+              Zobacz eventy
+            </Link>
             <a className="button-link secondary" href="#how-it-works">
               Jak to działa
             </a>

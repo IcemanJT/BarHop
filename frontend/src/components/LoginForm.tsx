@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { GoogleLoginButton } from "./GoogleLoginButton";
@@ -14,8 +15,11 @@ export function LoginForm() {
         setError(null);
         await loginWithGoogle(credential);
         navigate("/profile");
-      } catch {
-        setError("Logowanie przez Google nie powiodło się.");
+      } catch (error) {
+        const message = axios.isAxiosError(error)
+          ? error.response?.data?.message
+          : null;
+        setError(message ?? "Logowanie przez Google nie powiodło się.");
       }
     },
     [loginWithGoogle, navigate],

@@ -8,20 +8,40 @@ export function MyEventsPage() {
   const { user, loading } = useAuth();
   const [events, setEvents] = useState<UserEvent[]>([]);
   const [fetching, setFetching] = useState(false);
+  const [leavingEventId, setLeavingEventId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) {
       return;
     }
 
-    setFetching(true);
-    apiClient
-      .get<UserEvent[]>("/users/me/events")
-      .then((response) => setEvents(response.data))
-      .catch(() => setError("Nie udało się pobrać Twoich eventów."))
-      .finally(() => setFetching(false));
+    Promise.resolve().then(() => {
+      setFetching(true);
+      setError(null);
+      apiClient
+        .get<UserEvent[]>("/users/me/events")
+        .then((response) => setEvents(response.data))
+        .catch(() => setError("Nie udało się pobrać Twoich eventów."))
+        .finally(() => setFetching(false));
+    });
   }, [user]);
+
+  const handleLeave = (eventId: number) => {
+    setLeavingEventId(eventId);
+    setError(null);
+    setNotice(null);
+
+    apiClient
+      .delete(`/events/${eventId}/leave`)
+      .then(() => {
+        setEvents((current) => current.filter((event) => event.eventId !== eventId));
+        setNotice("Opuściłeś event.");
+      })
+      .catch(() => setError("Nie udało się opuścić eventu."))
+      .finally(() => setLeavingEventId(null));
+  };
 
   if (loading) {
     return <main>Ładowanie...</main>;
@@ -44,6 +64,7 @@ export function MyEventsPage() {
         <p>Wydarzenia, do których dołączyłeś albo trafiłeś na waitlistę.</p>
       </section>
 
+      {notice ? <p className="form-success page-message">{notice}</p> : null}
       {fetching ? <p>Ładowanie eventów...</p> : null}
       {error ? <p className="form-error">{error}</p> : null}
       {!fetching && events.length === 0 ? <p>Nie dołączyłeś jeszcze do żadnego eventu.</p> : null}
@@ -64,6 +85,16 @@ export function MyEventsPage() {
               }).format(new Date(event.startTime))}
             </p>
             {event.category ? <p>Kategoria: {event.category}</p> : null}
+            <div className="event-actions">
+              <button
+                className="button-secondary"
+                disabled={leavingEventId === event.eventId}
+                onClick={() => handleLeave(event.eventId)}
+                type="button"
+              >
+                Opuść event
+              </button>
+            </div>
           </article>
         ))}
       </div>
