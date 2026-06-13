@@ -1,0 +1,54 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { apiClient } from "../api/apiClient";
+import type { Bar } from "../types/auth";
+
+export function BarsPage() {
+  const [bars, setBars] = useState<Bar[]>([]);
+  const [fetching, setFetching] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiClient
+      .get<Bar[]>("/bars")
+      .then((response) => setBars(response.data))
+      .catch(() => setError("Nie udało się pobrać barów."))
+      .finally(() => setFetching(false));
+  }, []);
+
+  return (
+    <main>
+      <section className="page-header">
+        <h1>Bary</h1>
+        <p>Wybierz lokal, żeby zobaczyć jego wydarzenia.</p>
+      </section>
+
+      {fetching ? <p className="page-message">Ładowanie barów...</p> : null}
+      {error ? <p className="form-error page-message">{error}</p> : null}
+
+      {!fetching && bars.length === 0 && !error ? (
+        <p className="page-message">Brak barów do wyświetlenia.</p>
+      ) : null}
+
+      <ul className="bar-list">
+        {bars.map((bar) => (
+          <li key={bar.id} className="bar-card">
+            <div className="bar-card-head">
+              <h2>
+                <Link to={`/bars/${bar.id}/events`}>{bar.name}</Link>
+              </h2>
+              {bar.openingHours ? <span className="badge">{bar.openingHours}</span> : null}
+            </div>
+            <p className="bar-address">{bar.address}</p>
+            {bar.description ? <p>{bar.description}</p> : null}
+            <div className="bar-card-actions">
+              <Link className="button-link" to={`/bars/${bar.id}/events`}>
+                Zobacz eventy
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}

@@ -28,9 +28,10 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @Query("""
             SELECT e FROM Event e JOIN FETCH e.bar
             WHERE e.status = :status
-              AND (:category IS NULL OR e.category = :category)
-              AND (:barId IS NULL OR e.bar.id = :barId)
-              AND (:dayStart IS NULL OR (e.startTime >= :dayStart AND e.startTime < :dayEnd))
+              AND (cast(:category as String) IS NULL OR e.category = :category)
+              AND (cast(:barId as Long) IS NULL OR e.bar.id = :barId)
+              AND (cast(:dayStart as LocalDateTime) IS NULL
+                   OR (e.startTime >= :dayStart AND e.startTime < :dayEnd))
             ORDER BY e.startTime ASC
             """)
     List<Event> search(@Param("category") String category,
