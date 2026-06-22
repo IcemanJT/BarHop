@@ -4,6 +4,7 @@ import { apiClient } from "../api/apiClient";
 import { useAuth } from "../auth/AuthContext";
 import { EventList, type EventWithCapacity } from "../components/EventList";
 import type { Bar, Capacity, Event } from "../types/auth";
+import {canManageBar} from "../utils/barPermissions";
 
 export function BarEventsPage() {
   const { barId } = useParams();
@@ -13,7 +14,7 @@ export function BarEventsPage() {
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const canCreate = !!user && (user.role === "ADMIN" || user.role === "BAR_OWNER");
+    const canCreate = canManageBar(user, bar);
 
   useEffect(() => {
     if (!barId) {
@@ -47,6 +48,7 @@ export function BarEventsPage() {
     <main>
       <section className="page-header bar-events-header">
         <Link to="/bars">← Wróć do barów</Link>
+          <Link to={barId ? `/bars/${barId}` : "/bars"}>Szczegóły baru</Link>
         <h1>{bar?.name ?? "Eventy w barze"}</h1>
         {bar ? <p className="bar-address">{bar.address}</p> : null}
         {canCreate && barId ? (

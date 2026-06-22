@@ -5,6 +5,7 @@ import { apiClient } from "../api/apiClient";
 import { useAuth } from "../auth/AuthContext";
 import { EventForm, type EventFormValues } from "../components/EventForm";
 import type { Bar, Event } from "../types/auth";
+import {canManageBar} from "../utils/barPermissions";
 
 export function NewEventPage() {
   const { barId } = useParams();
@@ -28,7 +29,7 @@ export function NewEventPage() {
       .finally(() => setFetching(false));
   }, [barId]);
 
-  if (loading) {
+    if (loading || fetching) {
     return <main>Ładowanie...</main>;
   }
 
@@ -42,15 +43,25 @@ export function NewEventPage() {
     );
   }
 
-  if (user.role !== "ADMIN" && user.role !== "BAR_OWNER") {
+    if (!bar) {
     return (
       <main className="auth-card">
         <h1>Nowy event</h1>
-        <p>Tylko właściciel baru lub administrator może dodawać eventy.</p>
+          <p>{error ?? "Nie znaleziono baru."}</p>
         <Link to="/events">Wróć do eventów</Link>
       </main>
     );
   }
+
+    if (!canManageBar(user, bar)) {
+        return (
+            <main className="auth-card">
+                <h1>Nowy event</h1>
+                <p>Tylko właściciel tego baru lub administrator może dodawać tu eventy.</p>
+                <Link to={`/bars/${bar.id}/events`}>Wróć do eventów baru</Link>
+            </main>
+        );
+    }
 
   const handleSubmit = (values: EventFormValues) => {
     if (!barId) {
@@ -85,10 +96,9 @@ export function NewEventPage() {
       <section className="page-header">
         <Link to={barId ? `/bars/${barId}/events` : "/events"}>← Wróć do eventów baru</Link>
         <h1>Nowy event</h1>
-        {bar ? <p>Dodajesz event do {bar.name}.</p> : null}
+          <p>Dodajesz event do {bar.name}.</p>
       </section>
 
-      {fetching ? <p className="page-message">Ładowanie baru...</p> : null}
       {error ? <p className="form-error page-message">{error}</p> : null}
 
       <section className="auth-card">

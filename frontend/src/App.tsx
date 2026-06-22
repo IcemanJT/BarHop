@@ -1,15 +1,19 @@
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
 import { UserMenu } from "./components/UserMenu";
+import {BarDetailsPage} from "./pages/BarDetailsPage";
 import { BarEventsPage } from "./pages/BarEventsPage";
 import { BarsPage } from "./pages/BarsPage";
+import {EditBarPage} from "./pages/EditBarPage";
 import { EventDetailsPage } from "./pages/EventDetailsPage";
 import { EventParticipantsPage } from "./pages/EventParticipantsPage";
 import { HomePage } from "./pages/HomePage";
 import { EventsPage } from "./pages/EventsPage";
 import { HealthPage } from "./pages/HealthPage";
 import { LoginPage } from "./pages/LoginPage";
+import {MapPage} from "./pages/MapPage";
 import { MyEventsPage } from "./pages/MyEventsPage";
+import {NewBarPage} from "./pages/NewBarPage";
 import { NewEventPage } from "./pages/NewEventPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
@@ -24,6 +28,7 @@ function App() {
             <Link className="brand-link" to="/">
               BarHop
             </Link>
+            <Link to="/map">Mapa</Link>
             <Link to="/bars">Bary</Link>
             <Link to="/events">Eventy</Link>
             <Link to="/my-events">Moje eventy</Link>
@@ -34,7 +39,11 @@ function App() {
 
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/map" element={<MapPage/>}/>
           <Route path="/bars" element={<BarsPage />} />
+          <Route path="/bars/:id" element={<BarDetailsPage/>}/>
+          <Route path="/admin/bars/new" element={<NewBarPage/>}/>
+          <Route path="/admin/bars/:id/edit" element={<EditBarPage/>}/>
           <Route path="/events" element={<EventsPage />} />
           <Route path="/events/:id" element={<EventDetailsPage />} />
           <Route path="/events/:eventId/participants" element={<EventParticipantsPage />} />

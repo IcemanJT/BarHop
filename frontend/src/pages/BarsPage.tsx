@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiClient } from "../api/apiClient";
+import {useAuth} from "../auth/AuthContext";
 import type { Bar } from "../types/auth";
 
 export function BarsPage() {
+  const {user} = useAuth();
   const [bars, setBars] = useState<Bar[]>([]);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const canManage = !!user && (user.role === "ADMIN" || user.role === "BAR_OWNER");
 
   useEffect(() => {
     apiClient
@@ -18,9 +22,21 @@ export function BarsPage() {
 
   return (
     <main>
-      <section className="page-header">
-        <h1>Bary</h1>
-        <p>Wybierz lokal, żeby zobaczyć jego wydarzenia.</p>
+      <section className="page-header bar-events-header">
+        <div>
+          <h1>Bary</h1>
+          <p>Wybierz lokal, żeby zobaczyć jego wydarzenia.</p>
+        </div>
+        <div className="bar-card-actions">
+          <Link className="button-link secondary" to="/map">
+            Pokaż na mapie
+          </Link>
+          {canManage ? (
+              <Link className="button-link" to="/admin/bars/new">
+                + Dodaj bar
+              </Link>
+          ) : null}
+        </div>
       </section>
 
       {fetching ? <p className="page-message">Ładowanie barów...</p> : null}
@@ -42,6 +58,9 @@ export function BarsPage() {
             <p className="bar-address">{bar.address}</p>
             {bar.description ? <p>{bar.description}</p> : null}
             <div className="bar-card-actions">
+              <Link className="button-link secondary" to={`/bars/${bar.id}`}>
+                Szczegóły
+              </Link>
               <Link className="button-link" to={`/bars/${bar.id}/events`}>
                 Zobacz eventy
               </Link>

@@ -74,3 +74,23 @@ export type Bar = {
   ownerId: number | null;
   createdAt: string | null;
 };
+
+export type BarFormValues = {
+  name: string;
+  description: string;
+  address: string;
+  latitude: string;
+  longitude: string;
+  openingHours: string;
+};
+
+export type CreateBarRequest = {
+  name: string;
+  description: string | null;
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+  openingHours: string | null;
+};
+
+export type UpdateBarRequest = Omit<CreateBarRequest, never>;
