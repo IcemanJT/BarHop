@@ -3,12 +3,14 @@ import { Link, useParams } from "react-router-dom";
 import { apiClient } from "../api/apiClient";
 import { useAuth } from "../auth/AuthContext";
 import { EventDetails } from "../components/EventDetails";
-import type { Capacity, Event, Participation } from "../types/auth";
+import type {Bar, Capacity, Event, Participation} from "../types/auth";
+import {canManageBar} from "../utils/barPermissions";
 
 export function EventDetailsPage() {
   const { id } = useParams();
   const { user, loading } = useAuth();
   const [event, setEvent] = useState<Event | null>(null);
+    const [bar, setBar] = useState<Bar | null>(null);
   const [capacity, setCapacity] = useState<Capacity | null>(null);
   const [participation, setParticipation] = useState<Participation | null>(null);
   const [fetching, setFetching] = useState(true);
@@ -17,23 +19,35 @@ export function EventDetailsPage() {
   const [acting, setActing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
-  const canManage = !!user && (user.role === "ADMIN" || user.role === "BAR_OWNER");
+    const canManage = canManageBar(user, bar);
 
   const loadEvent = () => {
     if (!id) {
       return Promise.resolve();
     }
     setFetching(true);
-    return Promise.all([
-      apiClient.get<Event>(`/events/${id}`),
-      apiClient
-        .get<Capacity>(`/events/${id}/capacity`)
-        .then((response) => response.data)
-        .catch(() => null),
-    ])
-      .then(([eventResponse, capacityData]) => {
-        setEvent(eventResponse.data);
+      return apiClient
+          .get<Event>(`/events/${id}`)
+          .then((eventResponse) => {
+              setEvent(eventResponse.data);
+              return Promise.all([
+                  apiClient
+                      .get<Capacity>(`/events/${id}/capacity`)
+                      .then((response) => response.data)
+                      .catch(() => null),
+                  apiClient
+                      .get<Bar>(`/bars/${eventResponse.data.barId}`)
+                      .then((response) => response.data)
+                      .catch(() => null),
+              ]);
+          })
+          .then((result) => {
+              if (!result) {
+                  return;
+              }
+              const [capacityData, barData] = result;
         setCapacity(capacityData);
+              setBar(barData);
       })
       .catch(() => setError("Nie udało się pobrać szczegółów eventu."))
       .finally(() => setFetching(false));

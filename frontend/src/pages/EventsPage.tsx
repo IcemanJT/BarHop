@@ -20,25 +20,32 @@ export function EventsPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [filters, setFilters] = useState<EventFilterValues>(EMPTY_EVENT_FILTERS);
-  const [bars, setBars] = useState<Bar[]>([]);
   const [selectedBarId, setSelectedBarId] = useState<string>("");
-
-  const canCreate = !!user && (user.role === "ADMIN" || user.role === "BAR_OWNER");
+  const [manageableBars, setManageableBars] = useState<Bar[]>([]);
 
   useEffect(() => {
-    if (!canCreate) {
+    if (!user || (user.role !== "ADMIN" && user.role !== "BAR_OWNER")) {
+      setManageableBars([]);
       return;
     }
     apiClient
-      .get<Bar[]>("/bars")
-      .then((response) => {
-        setBars(response.data);
-        if (response.data.length > 0) {
-          setSelectedBarId((current) => current || String(response.data[0].id));
-        }
-      })
-      .catch(() => setBars([]));
-  }, [canCreate]);
+        .get<Bar[]>("/bars/mine")
+        .then((response) => setManageableBars(response.data))
+        .catch(() => setManageableBars([]));
+  }, [user]);
+
+  useEffect(() => {
+    if (manageableBars.length === 0) {
+      setSelectedBarId("");
+      return;
+    }
+    setSelectedBarId((current) => {
+      if (current && manageableBars.some((bar) => String(bar.id) === current)) {
+        return current;
+      }
+      return String(manageableBars[0].id);
+    });
+  }, [manageableBars]);
 
   const participationByEventId = useMemo(
     () => new Map(participations.map((participation) => [participation.eventId, participation])),
@@ -153,7 +160,7 @@ export function EventsPage() {
         <p>Przeglądaj aktywne wydarzenia, filtruj po barze, kategorii lub dacie i dołączaj do listy.</p>
       </section>
 
-      {canCreate ? (
+      {manageableBars.length > 0 ? (
         <section className="create-event-launcher">
           <div>
             <h2>Dodaj event do swojego baru</h2>
@@ -165,10 +172,8 @@ export function EventsPage() {
               <select
                 value={selectedBarId}
                 onChange={(event) => setSelectedBarId(event.target.value)}
-                disabled={bars.length === 0}
               >
-                {bars.length === 0 ? <option value="">Brak barów</option> : null}
-                {bars.map((bar) => (
+                {manageableBars.map((bar) => (
                   <option key={bar.id} value={String(bar.id)}>
                     {bar.name}
                   </option>
