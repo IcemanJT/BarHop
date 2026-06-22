@@ -1,10 +1,12 @@
 package com.barhop.backend.event;
 
+import com.barhop.backend.auth.AuthPrincipal;
 import com.barhop.backend.bar.Bar;
 import com.barhop.backend.bar.BarRepository;
 import com.barhop.backend.event.dto.CreateEventRequest;
 import com.barhop.backend.event.dto.EventResponse;
 import com.barhop.backend.event.dto.UpdateEventRequest;
+import com.barhop.backend.user.UserRole;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,6 +50,7 @@ class EventServiceTest {
         bar.setAddress("Rynek Główny 1, Kraków");
         bar.setLatitude(new BigDecimal("50.061430"));
         bar.setLongitude(new BigDecimal("19.936580"));
+        bar.setOwnerId(2L);
         bar.setCreatedAt(LocalDateTime.now());
 
         activeEvent = buildEvent(1L, bar, "Quiz Night", EventStatus.ACTIVE,
@@ -76,6 +79,18 @@ class EventServiceTest {
 
     private UpdateEventRequest updateRequest(LocalDateTime start, LocalDateTime end) {
         return new UpdateEventRequest("Nowy tytuł", "Nowy opis", start, end, "KARAOKE", 20);
+    }
+
+    private AuthPrincipal barOwner() {
+        return new AuthPrincipal(2L, "owner@example.com", "Owner", UserRole.BAR_OWNER);
+    }
+
+    private AuthPrincipal admin() {
+        return new AuthPrincipal(3L, "admin@example.com", "Admin", UserRole.ADMIN);
+    }
+
+    private AuthPrincipal stranger() {
+        return new AuthPrincipal(5L, "other@example.com", "Other", UserRole.BAR_OWNER);
     }
 
     @Test
@@ -198,7 +213,7 @@ class EventServiceTest {
         when(barRepository.findById(1L)).thenReturn(Optional.of(bar));
         when(eventRepository.save(any(Event.class))).thenReturn(activeEvent);
 
-        EventResponse result = eventService.create(1L, createRequest(FUTURE_START, FUTURE_END));
+        EventResponse result = eventService.create(1L, createRequest(FUTURE_START, FUTURE_END), barOwner());
 
         assertThat(result).isNotNull();
         assertThat(result.title()).isEqualTo("Quiz Night");
@@ -209,7 +224,7 @@ class EventServiceTest {
     void create_throws404_whenBarNotFound() {
         when(barRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> eventService.create(99L, createRequest(FUTURE_START, FUTURE_END)))
+        assertThatThrownBy(() -> eventService.create(99L, createRequest(FUTURE_START, FUTURE_END), barOwner()))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("99");
 
@@ -223,7 +238,7 @@ class EventServiceTest {
         LocalDateTime start = FUTURE_START;
         LocalDateTime end = FUTURE_START.minusHours(1);
 
-        assertThatThrownBy(() -> eventService.create(1L, createRequest(start, end)))
+        assertThatThrownBy(() -> eventService.create(1L, createRequest(start, end), barOwner()))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("End time must be after start time");
     }
@@ -235,8 +250,27 @@ class EventServiceTest {
         LocalDateTime pastStart = LocalDateTime.now().minusDays(1);
         LocalDateTime pastEnd   = LocalDateTime.now().minusHours(1);
 
-        assertThatThrownBy(() -> eventService.create(1L, createRequest(pastStart, pastEnd)))
+        assertThatThrownBy(() -> eventService.create(1L, createRequest(pastStart, pastEnd), barOwner()))
                 .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void create_throws403_whenUserIsNotBarOwnerOrAdmin() {
+        when(barRepository.findById(1L)).thenReturn(Optional.of(bar));
+
+        assertThatThrownBy(() -> eventService.create(1L, createRequest(FUTURE_START, FUTURE_END), stranger()))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("Only the bar owner or admin");
+    }
+
+    @Test
+    void create_allowsAdminEvenWhenNotOwner() {
+        when(barRepository.findById(1L)).thenReturn(Optional.of(bar));
+        when(eventRepository.save(any(Event.class))).thenReturn(activeEvent);
+
+        EventResponse result = eventService.create(1L, createRequest(FUTURE_START, FUTURE_END), admin());
+
+        assertThat(result.title()).isEqualTo("Quiz Night");
     }
 
     @Test
@@ -247,7 +281,7 @@ class EventServiceTest {
         when(eventRepository.findByIdWithBar(1L)).thenReturn(Optional.of(activeEvent));
         when(eventRepository.save(activeEvent)).thenReturn(updatedEvent);
 
-        EventResponse result = eventService.update(1L, updateRequest(FUTURE_START, FUTURE_END));
+        EventResponse result = eventService.update(1L, updateRequest(FUTURE_START, FUTURE_END), barOwner());
 
         assertThat(activeEvent.getTitle()).isEqualTo("Nowy tytuł");
         assertThat(activeEvent.getCategory()).isEqualTo("KARAOKE");
@@ -259,7 +293,7 @@ class EventServiceTest {
     void update_throws404_whenEventNotFound() {
         when(eventRepository.findByIdWithBar(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> eventService.update(99L, updateRequest(FUTURE_START, FUTURE_END)))
+        assertThatThrownBy(() -> eventService.update(99L, updateRequest(FUTURE_START, FUTURE_END), barOwner()))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("99");
     }
@@ -271,7 +305,7 @@ class EventServiceTest {
 
         when(eventRepository.findByIdWithBar(2L)).thenReturn(Optional.of(cancelled));
 
-        assertThatThrownBy(() -> eventService.update(2L, updateRequest(FUTURE_START, FUTURE_END)))
+        assertThatThrownBy(() -> eventService.update(2L, updateRequest(FUTURE_START, FUTURE_END), barOwner()))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("CANCELLED");
     }
@@ -283,7 +317,7 @@ class EventServiceTest {
 
         when(eventRepository.findByIdWithBar(3L)).thenReturn(Optional.of(finished));
 
-        assertThatThrownBy(() -> eventService.update(3L, updateRequest(FUTURE_START, FUTURE_END)))
+        assertThatThrownBy(() -> eventService.update(3L, updateRequest(FUTURE_START, FUTURE_END), barOwner()))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("FINISHED");
     }
@@ -295,7 +329,7 @@ class EventServiceTest {
         LocalDateTime start = FUTURE_START;
         LocalDateTime end   = FUTURE_START.minusMinutes(30);
 
-        assertThatThrownBy(() -> eventService.update(1L, updateRequest(start, end)))
+        assertThatThrownBy(() -> eventService.update(1L, updateRequest(start, end), barOwner()))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("End time must be after start time");
     }
@@ -305,7 +339,7 @@ class EventServiceTest {
         when(eventRepository.findByIdWithBar(1L)).thenReturn(Optional.of(activeEvent));
         when(eventRepository.save(activeEvent)).thenReturn(activeEvent);
 
-        eventService.cancel(1L);
+        eventService.cancel(1L, barOwner());
 
         assertThat(activeEvent.getStatus()).isEqualTo(EventStatus.CANCELLED);
         verify(eventRepository).save(activeEvent);
@@ -315,7 +349,7 @@ class EventServiceTest {
     void cancel_throws404_whenEventNotFound() {
         when(eventRepository.findByIdWithBar(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> eventService.cancel(99L))
+        assertThatThrownBy(() -> eventService.cancel(99L, barOwner()))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("99");
     }
@@ -327,7 +361,7 @@ class EventServiceTest {
 
         when(eventRepository.findByIdWithBar(4L)).thenReturn(Optional.of(finished));
 
-        assertThatThrownBy(() -> eventService.cancel(4L))
+        assertThatThrownBy(() -> eventService.cancel(4L, barOwner()))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("already finished");
     }
@@ -340,6 +374,6 @@ class EventServiceTest {
         when(eventRepository.findByIdWithBar(5L)).thenReturn(Optional.of(cancelled));
         when(eventRepository.save(cancelled)).thenReturn(cancelled);
 
-        assertThatCode(() -> eventService.cancel(5L)).doesNotThrowAnyException();
+        assertThatCode(() -> eventService.cancel(5L, barOwner())).doesNotThrowAnyException();
     }
 }

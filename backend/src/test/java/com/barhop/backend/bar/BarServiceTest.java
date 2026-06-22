@@ -1,11 +1,14 @@
 package com.barhop.backend.bar;
 
+import com.barhop.backend.auth.AuthPrincipal;
 import com.barhop.backend.bar.dto.BarResponse;
 import com.barhop.backend.bar.dto.CreateBarRequest;
 import com.barhop.backend.bar.dto.UpdateBarRequest;
+import com.barhop.backend.user.UserRole;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -30,6 +33,8 @@ class BarServiceTest {
     private BarService barService;
 
     private Bar bar;
+    private AuthPrincipal barOwner;
+    private AuthPrincipal admin;
 
     @BeforeEach
     void setUp() {
@@ -39,7 +44,11 @@ class BarServiceTest {
         bar.setAddress("Rynek Główny 1, Kraków");
         bar.setLatitude(new BigDecimal("50.061430"));
         bar.setLongitude(new BigDecimal("19.936580"));
+        bar.setOwnerId(2L);
         bar.setCreatedAt(LocalDateTime.now());
+
+        barOwner = new AuthPrincipal(2L, "owner@example.com", "Owner", UserRole.BAR_OWNER);
+        admin = new AuthPrincipal(3L, "admin@example.com", "Admin", UserRole.ADMIN);
     }
 
     @Test
@@ -81,17 +90,48 @@ class BarServiceTest {
     }
 
     @Test
-    void create_savesBarAndReturnsResponse() {
+    void create_savesBarWithAuthenticatedOwner() {
         CreateBarRequest req = new CreateBarRequest(
                 "Nowy Bar", "Opis", "ul. Testowa 1",
-                new BigDecimal("50.06"), new BigDecimal("19.94"), "18:00-02:00", 2L);
+                new BigDecimal("50.06"), new BigDecimal("19.94"), "18:00-02:00");
 
         when(barRepository.save(any(Bar.class))).thenReturn(bar);
 
-        BarResponse response = barService.create(req);
+        barService.create(req, barOwner);
 
-        assertThat(response).isNotNull();
-        verify(barRepository).save(any(Bar.class));
+        ArgumentCaptor<Bar> captor = ArgumentCaptor.forClass(Bar.class);
+        verify(barRepository).save(captor.capture());
+        assertThat(captor.getValue().getOwnerId()).isEqualTo(2L);
+        assertThat(captor.getValue().getName()).isEqualTo("Nowy Bar");
+    }
+
+    @Test
+    void create_allowsAdminAndSetsOwnerToAdmin() {
+        CreateBarRequest req = new CreateBarRequest(
+                "Admin Bar", null, "ul. Admin 1",
+                new BigDecimal("50.06"), new BigDecimal("19.94"), null);
+
+        when(barRepository.save(any(Bar.class))).thenReturn(bar);
+
+        barService.create(req, admin);
+
+        ArgumentCaptor<Bar> captor = ArgumentCaptor.forClass(Bar.class);
+        verify(barRepository).save(captor.capture());
+        assertThat(captor.getValue().getOwnerId()).isEqualTo(3L);
+    }
+
+    @Test
+    void create_throws403_forRegularUser() {
+        CreateBarRequest req = new CreateBarRequest(
+                "Nowy Bar", null, "ul. Testowa 1",
+                new BigDecimal("50.06"), new BigDecimal("19.94"), null);
+        AuthPrincipal user = new AuthPrincipal(4L, "user@example.com", "User", UserRole.USER);
+
+        assertThatThrownBy(() -> barService.create(req, user))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("Only bar owners and admins may create bars");
+
+        verify(barRepository, never()).save(any());
     }
 
     @Test
@@ -103,12 +143,25 @@ class BarServiceTest {
         when(barRepository.findById(1L)).thenReturn(Optional.of(bar));
         when(barRepository.save(bar)).thenReturn(bar);
 
-        barService.update(1L, req);
+        barService.update(1L, req, barOwner);
 
         assertThat(bar.getName()).isEqualTo("Zaktualizowany Bar");
         assertThat(bar.getAddress()).isEqualTo("ul. Nowa 5");
         assertThat(bar.getOpeningHours()).isEqualTo("20:00-04:00");
         verify(barRepository).save(bar);
+    }
+
+    @Test
+    void update_throws403_whenUserIsNotOwnerOrAdmin() {
+        UpdateBarRequest req = new UpdateBarRequest(
+                "X", null, "X", null, null, null);
+        AuthPrincipal stranger = new AuthPrincipal(5L, "other@example.com", "Other", UserRole.BAR_OWNER);
+
+        when(barRepository.findById(1L)).thenReturn(Optional.of(bar));
+
+        assertThatThrownBy(() -> barService.update(1L, req, stranger))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("Only the bar owner or admin");
     }
 
     @Test
@@ -118,29 +171,61 @@ class BarServiceTest {
 
         when(barRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> barService.update(99L, req))
+        assertThatThrownBy(() -> barService.update(99L, req, barOwner))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("99");
     }
 
     @Test
-    void delete_callsDeleteById_whenBarExists() {
-        when(barRepository.existsById(1L)).thenReturn(true);
+    void delete_callsDeleteById_whenOwnerMatches() {
+        when(barRepository.findById(1L)).thenReturn(Optional.of(bar));
 
-        barService.delete(1L);
+        barService.delete(1L, barOwner);
 
         verify(barRepository).deleteById(1L);
     }
 
     @Test
     void delete_throws404_whenBarNotFound() {
-        when(barRepository.existsById(99L)).thenReturn(false);
+        when(barRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> barService.delete(99L))
+        assertThatThrownBy(() -> barService.delete(99L, barOwner))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("99");
 
         verify(barRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void findManagedBy_returnsOwnedBars_forBarOwner() {
+        when(barRepository.findByOwnerId(2L)).thenReturn(List.of(bar));
+
+        List<BarResponse> result = barService.findManagedBy(barOwner);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).ownerId()).isEqualTo(2L);
+        verify(barRepository).findByOwnerId(2L);
+        verify(barRepository, never()).findAll();
+    }
+
+    @Test
+    void findManagedBy_returnsAllBars_forAdmin() {
+        when(barRepository.findAll()).thenReturn(List.of(bar));
+
+        List<BarResponse> result = barService.findManagedBy(admin);
+
+        assertThat(result).hasSize(1);
+        verify(barRepository).findAll();
+        verify(barRepository, never()).findByOwnerId(any());
+    }
+
+    @Test
+    void findManagedBy_throws403_forRegularUser() {
+        AuthPrincipal user = new AuthPrincipal(4L, "user@example.com", "User", UserRole.USER);
+
+        assertThatThrownBy(() -> barService.findManagedBy(user))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("Only bar owners and admins may create bars");
     }
 
     @Test

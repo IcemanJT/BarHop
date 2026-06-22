@@ -1,8 +1,10 @@
 package com.barhop.backend.event;
 
+import com.barhop.backend.auth.AuthPrincipal;
 import com.barhop.backend.event.dto.CreateEventRequest;
 import com.barhop.backend.event.dto.EventResponse;
 import com.barhop.backend.event.dto.UpdateEventRequest;
+import com.barhop.backend.user.UserRole;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,7 +16,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -59,6 +65,7 @@ class EventControllerTest {
         mockMvc = MockMvcBuilders
                 .standaloneSetup(eventController)
                 .setValidator(validator)
+                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
 
         sampleResponse = new EventResponse(
@@ -69,6 +76,16 @@ class EventControllerTest {
                 EventStatus.ACTIVE,
                 LocalDateTime.now()
         );
+    }
+
+    private RequestPostProcessor asBarOwner() {
+        return request -> {
+            AuthPrincipal principal = new AuthPrincipal(2L, "owner@example.com", "Owner", UserRole.BAR_OWNER);
+            SecurityContextHolder.getContext().setAuthentication(
+                    new UsernamePasswordAuthenticationToken(principal, null)
+            );
+            return request;
+        };
     }
 
     // GET
@@ -197,10 +214,11 @@ class EventControllerTest {
                 "Quiz Night", "A fun quiz", FUTURE_START, FUTURE_END, "QUIZ_NIGHT", 30
         );
 
-        when(eventService.create(eq(1L), any(CreateEventRequest.class)))
+        when(eventService.create(eq(1L), any(CreateEventRequest.class), any(AuthPrincipal.class)))
                 .thenReturn(sampleResponse);
 
         mockMvc.perform(post("/api/bars/1/events")
+                        .with(asBarOwner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -219,7 +237,7 @@ class EventControllerTest {
                         .content(objectMapper.writeValueAsString(invalid)))
                 .andExpect(status().isBadRequest());
 
-        verify(eventService, never()).create(any(), any());
+        verify(eventService, never()).create(any(), any(), any());
     }
 
     @Test
@@ -233,7 +251,7 @@ class EventControllerTest {
                         .content(objectMapper.writeValueAsString(invalid)))
                 .andExpect(status().isBadRequest());
 
-        verify(eventService, never()).create(any(), any());
+        verify(eventService, never()).create(any(), any(), any());
     }
 
     @Test
@@ -242,11 +260,12 @@ class EventControllerTest {
                 "Test", "desc", FUTURE_START, FUTURE_END, "QUIZ_NIGHT", 10
         );
 
-        when(eventService.create(eq(99L), any()))
+        when(eventService.create(eq(99L), any(), any(AuthPrincipal.class)))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Bar not found with id: 99"));
 
         mockMvc.perform(post("/api/bars/99/events")
+                        .with(asBarOwner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound());
@@ -263,9 +282,10 @@ class EventControllerTest {
                 EventStatus.ACTIVE, LocalDateTime.now()
         );
 
-        when(eventService.update(eq(1L), any(UpdateEventRequest.class))).thenReturn(updated);
+        when(eventService.update(eq(1L), any(UpdateEventRequest.class), any(AuthPrincipal.class))).thenReturn(updated);
 
         mockMvc.perform(put("/api/events/1")
+                        .with(asBarOwner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -285,7 +305,7 @@ class EventControllerTest {
                         .content(objectMapper.writeValueAsString(invalid)))
                 .andExpect(status().isBadRequest());
 
-        verify(eventService, never()).update(any(), any());
+        verify(eventService, never()).update(any(), any(), any());
     }
 
     @Test
@@ -294,11 +314,12 @@ class EventControllerTest {
                 "Updated", "desc", FUTURE_START, FUTURE_END, "OTHER", 10
         );
 
-        when(eventService.update(eq(99L), any()))
+        when(eventService.update(eq(99L), any(), any(AuthPrincipal.class)))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Event not found with id: 99"));
 
         mockMvc.perform(put("/api/events/99")
+                        .with(asBarOwner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound());
@@ -310,11 +331,12 @@ class EventControllerTest {
                 "Updated", "desc", FUTURE_START, FUTURE_END, "OTHER", 10
         );
 
-        when(eventService.update(eq(2L), any()))
+        when(eventService.update(eq(2L), any(), any(AuthPrincipal.class)))
                 .thenThrow(new ResponseStatusException(HttpStatus.CONFLICT,
                         "Cannot update an event with status CANCELLED"));
 
         mockMvc.perform(put("/api/events/2")
+                        .with(asBarOwner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isConflict());
@@ -322,21 +344,21 @@ class EventControllerTest {
 
     @Test
     void cancel_returns204NoContent_whenCancelled() throws Exception {
-        doNothing().when(eventService).cancel(1L);
+        doNothing().when(eventService).cancel(eq(1L), any(AuthPrincipal.class));
 
-        mockMvc.perform(delete("/api/events/1"))
+        mockMvc.perform(delete("/api/events/1").with(asBarOwner()))
                 .andExpect(status().isNoContent());
 
-        verify(eventService).cancel(1L);
+        verify(eventService).cancel(eq(1L), any(AuthPrincipal.class));
     }
 
     @Test
     void cancel_returns404_whenEventNotFound() throws Exception {
         doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "Event not found with id: 99"))
-                .when(eventService).cancel(99L);
+                .when(eventService).cancel(eq(99L), any(AuthPrincipal.class));
 
-        mockMvc.perform(delete("/api/events/99"))
+        mockMvc.perform(delete("/api/events/99").with(asBarOwner()))
                 .andExpect(status().isNotFound());
     }
 
@@ -344,9 +366,9 @@ class EventControllerTest {
     void cancel_returns409_whenEventAlreadyFinished() throws Exception {
         doThrow(new ResponseStatusException(HttpStatus.CONFLICT,
                 "Cannot cancel an event that has already finished"))
-                .when(eventService).cancel(3L);
+                .when(eventService).cancel(eq(3L), any(AuthPrincipal.class));
 
-        mockMvc.perform(delete("/api/events/3"))
+        mockMvc.perform(delete("/api/events/3").with(asBarOwner()))
                 .andExpect(status().isConflict());
     }
 }

@@ -1,8 +1,10 @@
 package com.barhop.backend.bar;
 
+import com.barhop.backend.auth.AuthPrincipal;
 import com.barhop.backend.bar.dto.BarResponse;
 import com.barhop.backend.bar.dto.CreateBarRequest;
 import com.barhop.backend.bar.dto.UpdateBarRequest;
+import com.barhop.backend.user.UserRole;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,7 +15,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.server.ResponseStatusException;
@@ -56,6 +62,7 @@ class BarControllerTest {
         mockMvc = MockMvcBuilders
                 .standaloneSetup(barController)
                 .setValidator(validator)
+                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
 
         sampleResponse = new BarResponse(
@@ -69,6 +76,16 @@ class BarControllerTest {
                 2L,
                 LocalDateTime.now()
         );
+    }
+
+    private RequestPostProcessor asBarOwner() {
+        return request -> {
+            AuthPrincipal principal = new AuthPrincipal(2L, "owner@example.com", "Owner", UserRole.BAR_OWNER);
+            SecurityContextHolder.getContext().setAuthentication(
+                    new UsernamePasswordAuthenticationToken(principal, null)
+            );
+            return request;
+        };
     }
 
     @Test
@@ -90,6 +107,16 @@ class BarControllerTest {
         mockMvc.perform(get("/api/bars"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void getManaged_returns200WithOwnedBars_forBarOwner() throws Exception {
+        when(barService.findManagedBy(any(AuthPrincipal.class))).thenReturn(List.of(sampleResponse));
+
+        mockMvc.perform(get("/api/bars/mine").with(asBarOwner()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].ownerId").value(2));
     }
 
     @Test
@@ -144,11 +171,12 @@ class BarControllerTest {
     void create_returns201WithLocationHeader_whenValid() throws Exception {
         CreateBarRequest request = new CreateBarRequest(
                 "Nowy Bar", "Opis", "ul. Testowa 1",
-                new BigDecimal("50.06"), new BigDecimal("19.94"), "18:00-02:00", 2L);
+                new BigDecimal("50.06"), new BigDecimal("19.94"), "18:00-02:00");
 
-        when(barService.create(any(CreateBarRequest.class))).thenReturn(sampleResponse);
+        when(barService.create(any(CreateBarRequest.class), any(AuthPrincipal.class))).thenReturn(sampleResponse);
 
         mockMvc.perform(post("/api/bars")
+                        .with(asBarOwner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
@@ -160,14 +188,15 @@ class BarControllerTest {
     void create_returns400_whenNameIsBlank() throws Exception {
         CreateBarRequest invalid = new CreateBarRequest(
                 "", "Opis", "ul. Testowa 1",
-                new BigDecimal("50.06"), new BigDecimal("19.94"), "18:00-02:00", 2L);
+                new BigDecimal("50.06"), new BigDecimal("19.94"), "18:00-02:00");
 
         mockMvc.perform(post("/api/bars")
+                        .with(asBarOwner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalid)))
                 .andExpect(status().isBadRequest());
 
-        verify(barService, never()).create(any());
+        verify(barService, never()).create(any(), any());
     }
 
     @Test
@@ -180,9 +209,10 @@ class BarControllerTest {
                 new BigDecimal("50.07"), new BigDecimal("19.95"), "20:00-04:00",
                 2L, LocalDateTime.now());
 
-        when(barService.update(eq(1L), any(UpdateBarRequest.class))).thenReturn(updated);
+        when(barService.update(eq(1L), any(UpdateBarRequest.class), any(AuthPrincipal.class))).thenReturn(updated);
 
         mockMvc.perform(put("/api/bars/1")
+                        .with(asBarOwner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -197,11 +227,12 @@ class BarControllerTest {
                 new BigDecimal("50.07"), new BigDecimal("19.95"), "20:00-04:00");
 
         mockMvc.perform(put("/api/bars/1")
+                        .with(asBarOwner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalid)))
                 .andExpect(status().isBadRequest());
 
-        verify(barService, never()).update(any(), any());
+        verify(barService, never()).update(any(), any(), any());
     }
 
     @Test
@@ -210,10 +241,11 @@ class BarControllerTest {
                 "Bar", "Opis", "ul. Nowa 5",
                 new BigDecimal("50.07"), new BigDecimal("19.95"), "20:00-04:00");
 
-        when(barService.update(eq(99L), any()))
+        when(barService.update(eq(99L), any(), any(AuthPrincipal.class)))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Bar not found with id: 99"));
 
         mockMvc.perform(put("/api/bars/99")
+                        .with(asBarOwner())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound());
@@ -221,20 +253,20 @@ class BarControllerTest {
 
     @Test
     void delete_returns204NoContent_whenDeleted() throws Exception {
-        doNothing().when(barService).delete(1L);
+        doNothing().when(barService).delete(eq(1L), any(AuthPrincipal.class));
 
-        mockMvc.perform(delete("/api/bars/1"))
+        mockMvc.perform(delete("/api/bars/1").with(asBarOwner()))
                 .andExpect(status().isNoContent());
 
-        verify(barService).delete(1L);
+        verify(barService).delete(eq(1L), any(AuthPrincipal.class));
     }
 
     @Test
     void delete_returns404_whenBarNotFound() throws Exception {
         doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Bar not found with id: 99"))
-                .when(barService).delete(99L);
+                .when(barService).delete(eq(99L), any(AuthPrincipal.class));
 
-        mockMvc.perform(delete("/api/bars/99"))
+        mockMvc.perform(delete("/api/bars/99").with(asBarOwner()))
                 .andExpect(status().isNotFound());
     }
 }
