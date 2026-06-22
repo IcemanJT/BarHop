@@ -38,6 +38,7 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/v3/api-docs"
                         ).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/bars/mine").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/events/**", "/api/bars/**").permitAll()
                         .anyRequest().authenticated()
                 )

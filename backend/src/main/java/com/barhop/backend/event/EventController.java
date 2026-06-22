@@ -1,5 +1,6 @@
 package com.barhop.backend.event;
 
+import com.barhop.backend.auth.AuthPrincipal;
 import com.barhop.backend.event.dto.CreateEventRequest;
 import com.barhop.backend.event.dto.EventResponse;
 import com.barhop.backend.event.dto.UpdateEventRequest;
@@ -11,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
@@ -85,8 +87,9 @@ public class EventController {
     @PostMapping("/bars/{barId}/events")
     public ResponseEntity<EventResponse> create(
             @PathVariable Long barId,
-            @Valid @RequestBody CreateEventRequest request) {
-        EventResponse created = eventService.create(barId, request);
+            @Valid @RequestBody CreateEventRequest request,
+            @AuthenticationPrincipal AuthPrincipal principal) {
+        EventResponse created = eventService.create(barId, request, principal);
         return ResponseEntity.created(URI.create("/api/events/" + created.id())).body(created);
     }
 
@@ -98,8 +101,11 @@ public class EventController {
             @ApiResponse(responseCode = "409", description = "Event is not active")
     })
     @PutMapping("/events/{id}")
-    public EventResponse update(@PathVariable Long id, @Valid @RequestBody UpdateEventRequest request) {
-        return eventService.update(id, request);
+    public EventResponse update(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateEventRequest request,
+            @AuthenticationPrincipal AuthPrincipal principal) {
+        return eventService.update(id, request, principal);
     }
 
     @Operation(
@@ -112,8 +118,10 @@ public class EventController {
             @ApiResponse(responseCode = "409", description = "Event is already finished")
     })
     @DeleteMapping("/events/{id}")
-    public ResponseEntity<Void> cancel(@PathVariable Long id) {
-        eventService.cancel(id);
+    public ResponseEntity<Void> cancel(
+            @PathVariable Long id,
+            @AuthenticationPrincipal AuthPrincipal principal) {
+        eventService.cancel(id, principal);
         return ResponseEntity.noContent().build();
     }
 }

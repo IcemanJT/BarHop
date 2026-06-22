@@ -8,9 +8,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 
 /**
- * Request body for creating a bar. {@code ownerId} is optional for now;
- * once the auth module (Person 1) is in place it will come from the
- * authenticated user instead of the request body.
+ * Request body for creating a bar. Ownership is assigned from the authenticated user.
  */
 public record CreateBarRequest(
 
@@ -29,8 +27,6 @@ public record CreateBarRequest(
         BigDecimal longitude,
 
         @Size(max = 255)
-        String openingHours,
-
-        Long ownerId
+        String openingHours
 ) {
 }

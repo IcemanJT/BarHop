@@ -1,5 +1,6 @@
 package com.barhop.backend.bar;
 
+import com.barhop.backend.auth.AuthPrincipal;
 import com.barhop.backend.bar.dto.BarResponse;
 import com.barhop.backend.bar.dto.CreateBarRequest;
 import com.barhop.backend.bar.dto.UpdateBarRequest;
@@ -10,6 +11,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
@@ -48,6 +50,21 @@ public class BarController {
     return barService.findNearby(lat, lng, radius);
   }
 
+  @Operation(
+      summary = "List bars managed by the current user",
+      description = "Returns bars owned by the authenticated bar owner, or all bars for admins."
+  )
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "OK"),
+      @ApiResponse(responseCode = "401", description = "Authentication required"),
+      @ApiResponse(responseCode = "403", description = "Insufficient permissions")
+  })
+  @GetMapping("/mine")
+  public List<BarResponse> getManaged(
+      @AuthenticationPrincipal AuthPrincipal principal) {
+    return barService.findManagedBy(principal);
+  }
+
   @Operation(summary = "Get bar details")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Bar found"),
@@ -65,8 +82,10 @@ public class BarController {
       @ApiResponse(responseCode = "401", description = "Authentication required")
   })
   @PostMapping
-  public ResponseEntity<BarResponse> create(@Valid @RequestBody CreateBarRequest request) {
-    BarResponse created = barService.create(request);
+  public ResponseEntity<BarResponse> create(
+      @Valid @RequestBody CreateBarRequest request,
+      @AuthenticationPrincipal AuthPrincipal principal) {
+    BarResponse created = barService.create(request, principal);
     return ResponseEntity.created(URI.create("/api/bars/" + created.id())).body(created);
   }
 
@@ -78,8 +97,11 @@ public class BarController {
       @ApiResponse(responseCode = "401", description = "Authentication required")
   })
   @PutMapping("/{id}")
-  public BarResponse update(@PathVariable Long id, @Valid @RequestBody UpdateBarRequest request) {
-    return barService.update(id, request);
+  public BarResponse update(
+      @PathVariable Long id,
+      @Valid @RequestBody UpdateBarRequest request,
+      @AuthenticationPrincipal AuthPrincipal principal) {
+    return barService.update(id, request, principal);
   }
 
   @Operation(summary = "Delete a bar", description = "Requires authentication.")
@@ -89,8 +111,10 @@ public class BarController {
       @ApiResponse(responseCode = "401", description = "Authentication required")
   })
   @DeleteMapping("/{id}")
-  public ResponseEntity<Void> delete(@PathVariable Long id) {
-    barService.delete(id);
+  public ResponseEntity<Void> delete(
+      @PathVariable Long id,
+      @AuthenticationPrincipal AuthPrincipal principal) {
+    barService.delete(id, principal);
     return ResponseEntity.noContent().build();
   }
 }

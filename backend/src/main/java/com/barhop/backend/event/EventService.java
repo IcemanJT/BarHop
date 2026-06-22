@@ -1,6 +1,8 @@
 package com.barhop.backend.event;
 
+import com.barhop.backend.auth.AuthPrincipal;
 import com.barhop.backend.bar.Bar;
+import com.barhop.backend.bar.BarAuthorization;
 import com.barhop.backend.bar.BarRepository;
 import com.barhop.backend.event.dto.CreateEventRequest;
 import com.barhop.backend.event.dto.EventResponse;
@@ -54,9 +56,10 @@ public class EventService {
     }
 
     @Transactional
-    public EventResponse create(Long barId, CreateEventRequest req) {
+    public EventResponse create(Long barId, CreateEventRequest req, AuthPrincipal principal) {
         Bar bar = barRepository.findById(barId).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bar not found with id: " + barId));
+        BarAuthorization.assertCanManageBar(principal, bar);
 
         validateTimes(req.startTime(), req.endTime());
         validateStartTimeInFuture(req.startTime());
@@ -75,8 +78,9 @@ public class EventService {
     }
 
     @Transactional
-    public EventResponse update(Long id, UpdateEventRequest req) {
+    public EventResponse update(Long id, UpdateEventRequest req, AuthPrincipal principal) {
         Event event = getEventOrThrow(id);
+        BarAuthorization.assertCanManageBar(principal, event.getBar());
         if (event.getStatus() != EventStatus.ACTIVE) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Cannot update an event with status " + event.getStatus());
@@ -95,8 +99,9 @@ public class EventService {
 
     /** Soft-delete: sets status to CANCELLED. Finished events cannot be cancelled. */
     @Transactional
-    public void cancel(Long id) {
+    public void cancel(Long id, AuthPrincipal principal) {
         Event event = getEventOrThrow(id);
+        BarAuthorization.assertCanManageBar(principal, event.getBar());
         if (event.getStatus() == EventStatus.FINISHED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Cannot cancel an event that has already finished");

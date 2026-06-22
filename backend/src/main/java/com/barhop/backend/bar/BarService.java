@@ -1,8 +1,10 @@
 package com.barhop.backend.bar;
 
+import com.barhop.backend.auth.AuthPrincipal;
 import com.barhop.backend.bar.dto.BarResponse;
 import com.barhop.backend.bar.dto.CreateBarRequest;
 import com.barhop.backend.bar.dto.UpdateBarRequest;
+import com.barhop.backend.user.UserRole;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +34,20 @@ public class BarService {
         return BarResponse.from(getBarOrThrow(id));
     }
 
+    @Transactional(readOnly = true)
+    public List<BarResponse> findManagedBy(AuthPrincipal principal) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
+        }
+        BarAuthorization.assertCanCreateBar(principal);
+        if (principal.role() == UserRole.ADMIN) {
+            return findAll();
+        }
+        return barRepository.findByOwnerId(principal.id()).stream()
+                .map(BarResponse::from)
+                .toList();
+    }
+
     /**
      * Returns bars within {@code radiusKm} of the given point, nearest first.
      * Distance is computed with the Haversine formula so no database
@@ -51,7 +67,9 @@ public class BarService {
     }
 
     @Transactional
-    public BarResponse create(CreateBarRequest req) {
+    public BarResponse create(CreateBarRequest req, AuthPrincipal principal) {
+        BarAuthorization.assertCanCreateBar(principal);
+
         Bar bar = new Bar();
         bar.setName(req.name());
         bar.setDescription(req.description());
@@ -59,13 +77,14 @@ public class BarService {
         bar.setLatitude(req.latitude());
         bar.setLongitude(req.longitude());
         bar.setOpeningHours(req.openingHours());
-        bar.setOwnerId(req.ownerId());
+        bar.setOwnerId(principal.id());
         return BarResponse.from(barRepository.save(bar));
     }
 
     @Transactional
-    public BarResponse update(Long id, UpdateBarRequest req) {
+    public BarResponse update(Long id, UpdateBarRequest req, AuthPrincipal principal) {
         Bar bar = getBarOrThrow(id);
+        BarAuthorization.assertCanManageBar(principal, bar);
         bar.setName(req.name());
         bar.setDescription(req.description());
         bar.setAddress(req.address());
@@ -76,10 +95,9 @@ public class BarService {
     }
 
     @Transactional
-    public void delete(Long id) {
-        if (!barRepository.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Bar not found with id: " + id);
-        }
+    public void delete(Long id, AuthPrincipal principal) {
+        Bar bar = getBarOrThrow(id);
+        BarAuthorization.assertCanManageBar(principal, bar);
         barRepository.deleteById(id);
     }
 
