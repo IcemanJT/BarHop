@@ -1,8 +1,10 @@
 import {useState} from "react";
 import type {FormEvent} from "react";
 import {BarLocationPicker} from "./BarLocationPicker";
+import {TimePicker} from "./TimePicker";
 import type {Bar, BarFormValues} from "../types/auth";
 import {geocodeAddress} from "../utils/geocoding";
+import {toTimeInputValue} from "../utils/barOpeningHours";
 
 const DEFAULT_VALUES: BarFormValues = {
     name: "",
@@ -10,7 +12,8 @@ const DEFAULT_VALUES: BarFormValues = {
     address: "",
     latitude: "",
     longitude: "",
-    openingHours: "",
+    opensAt: "",
+    closesAt: "",
 };
 
 function barToFormValues(bar: Bar): BarFormValues {
@@ -20,7 +23,8 @@ function barToFormValues(bar: Bar): BarFormValues {
         address: bar.address,
         latitude: bar.latitude != null ? String(bar.latitude) : "",
         longitude: bar.longitude != null ? String(bar.longitude) : "",
-        openingHours: bar.openingHours ?? "",
+        opensAt: toTimeInputValue(bar.opensAt),
+        closesAt: toTimeInputValue(bar.closesAt),
     };
 }
 
@@ -135,6 +139,13 @@ export function BarForm({
             return;
         }
 
+        const hasOpensAt = Boolean(values.opensAt);
+        const hasClosesAt = Boolean(values.closesAt);
+        if (hasOpensAt !== hasClosesAt) {
+            setValidationError("Podaj zarówno godzinę otwarcia, jak i zamknięcia.");
+            return;
+        }
+
         onSubmit({
             ...values,
             latitude: String(latitude),
@@ -190,15 +201,24 @@ export function BarForm({
                     onChange={(event) => handleField("description", event.target.value)}
                 />
             </label>
-            <label>
-                Godziny otwarcia
-                <input
-                    maxLength={255}
-                    placeholder="np. 12:00-02:00"
-                    value={values.openingHours}
-                    onChange={(event) => handleField("openingHours", event.target.value)}
-                />
-            </label>
+            <div className="form-row">
+                <label>
+                    Otwarcie
+                    <TimePicker
+                        value={values.opensAt}
+                        disabled={submitting || geocoding}
+                        onChange={(nextValue) => handleField("opensAt", nextValue)}
+                    />
+                </label>
+                <label>
+                    Zamknięcie
+                    <TimePicker
+                        value={values.closesAt}
+                        disabled={submitting || geocoding}
+                        onChange={(nextValue) => handleField("closesAt", nextValue)}
+                    />
+                </label>
+            </div>
 
             {validationError ? <p className="form-error">{validationError}</p> : null}
 

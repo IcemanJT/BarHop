@@ -70,7 +70,8 @@ export type Bar = {
   address: string;
   latitude: string | number | null;
   longitude: string | number | null;
-  openingHours: string | null;
+  opensAt: string | null;
+  closesAt: string | null;
   ownerId: number | null;
   createdAt: string | null;
 };
@@ -81,7 +82,8 @@ export type BarFormValues = {
   address: string;
   latitude: string;
   longitude: string;
-  openingHours: string;
+  opensAt: string;
+  closesAt: string;
 };
 
 export type CreateBarRequest = {
@@ -90,7 +92,8 @@ export type CreateBarRequest = {
   address: string;
   latitude: number | null;
   longitude: number | null;
-  openingHours: string | null;
+  opensAt: string | null;
+  closesAt: string | null;
 };
 
 export type UpdateBarRequest = Omit<CreateBarRequest, never>;

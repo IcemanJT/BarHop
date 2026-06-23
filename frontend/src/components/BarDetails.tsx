@@ -1,6 +1,7 @@
 import type {ReactNode} from "react";
 import {Link} from "react-router-dom";
 import type {Bar} from "../types/auth";
+import {formatOpeningHours, hasOpeningHours} from "../utils/barOpeningHours";
 
 type BarDetailsProps = {
     bar: Bar;
@@ -16,7 +17,9 @@ export function BarDetails({bar, children}: BarDetailsProps) {
                     <p className="bar-address">{bar.address}</p>
                 </div>
                 <div className="event-card-tags">
-                    {bar.openingHours ? <span className="badge">{bar.openingHours}</span> : null}
+                    {hasOpeningHours(bar.opensAt, bar.closesAt) ? (
+                        <span className="badge">{formatOpeningHours(bar.opensAt, bar.closesAt)}</span>
+                    ) : null}
                 </div>
             </div>
 

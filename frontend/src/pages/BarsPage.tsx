@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { apiClient } from "../api/apiClient";
 import {useAuth} from "../auth/AuthContext";
 import type { Bar } from "../types/auth";
+import {formatOpeningHours, hasOpeningHours} from "../utils/barOpeningHours";
 
 export function BarsPage() {
   const {user} = useAuth();
@@ -53,7 +54,9 @@ export function BarsPage() {
               <h2>
                 <Link to={`/bars/${bar.id}/events`}>{bar.name}</Link>
               </h2>
-              {bar.openingHours ? <span className="badge">{bar.openingHours}</span> : null}
+              {hasOpeningHours(bar.opensAt, bar.closesAt) ? (
+                  <span className="badge">{formatOpeningHours(bar.opensAt, bar.closesAt)}</span>
+              ) : null}
             </div>
             <p className="bar-address">{bar.address}</p>
             {bar.description ? <p>{bar.description}</p> : null}

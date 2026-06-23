@@ -1,6 +1,7 @@
 import {Link} from "react-router-dom";
 import type {Bar} from "../types/auth";
 import {haversineKm, parseBarCoordinates} from "../utils/barCoordinates";
+import {formatOpeningHours, hasOpeningHours} from "../utils/barOpeningHours";
 
 type NearbyBarsListProps = {
     bars: Bar[];
@@ -70,7 +71,9 @@ export function NearbyBarsList({
                             ) : null}
                         </div>
                         <p className="bar-address">{bar.address}</p>
-                        {bar.openingHours ? <span className="badge">{bar.openingHours}</span> : null}
+                        {hasOpeningHours(bar.opensAt, bar.closesAt) ? (
+                            <span className="badge">{formatOpeningHours(bar.opensAt, bar.closesAt)}</span>
+                        ) : null}
                     </button>
                     <div className="nearby-bar-item-links">
                         <Link to={`/bars/${bar.id}`}>Szczegóły</Link>
