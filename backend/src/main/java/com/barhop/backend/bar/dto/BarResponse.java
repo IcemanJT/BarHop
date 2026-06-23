@@ -4,6 +4,7 @@ import com.barhop.backend.bar.Bar;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 public record BarResponse(
         Long id,
@@ -12,7 +13,8 @@ public record BarResponse(
         String address,
         BigDecimal latitude,
         BigDecimal longitude,
-        String openingHours,
+        LocalTime opensAt,
+        LocalTime closesAt,
         Long ownerId,
         LocalDateTime createdAt
 ) {
@@ -24,7 +26,8 @@ public record BarResponse(
                 bar.getAddress(),
                 bar.getLatitude(),
                 bar.getLongitude(),
-                bar.getOpeningHours(),
+            bar.getOpensAt(),
+            bar.getClosesAt(),
                 bar.getOwnerId(),
                 bar.getCreatedAt()
         );

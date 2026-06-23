@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.time.LocalTime;
 
 /**
  * Request body for creating a bar. Ownership is assigned from the authenticated user.
@@ -26,7 +27,8 @@ public record CreateBarRequest(
         @DecimalMin("-180.0") @DecimalMax("180.0")
         BigDecimal longitude,
 
-        @Size(max = 255)
-        String openingHours
+        LocalTime opensAt,
+
+        LocalTime closesAt
 ) {
 }

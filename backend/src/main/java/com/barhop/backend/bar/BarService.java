@@ -76,7 +76,8 @@ public class BarService {
         bar.setAddress(req.address());
         bar.setLatitude(req.latitude());
         bar.setLongitude(req.longitude());
-        bar.setOpeningHours(req.openingHours());
+        bar.setOpensAt(req.opensAt());
+        bar.setClosesAt(req.closesAt());
         bar.setOwnerId(principal.id());
         return BarResponse.from(barRepository.save(bar));
     }
@@ -90,7 +91,8 @@ public class BarService {
         bar.setAddress(req.address());
         bar.setLatitude(req.latitude());
         bar.setLongitude(req.longitude());
-        bar.setOpeningHours(req.openingHours());
+        bar.setOpensAt(req.opensAt());
+        bar.setClosesAt(req.closesAt());
         return BarResponse.from(barRepository.save(bar));
     }
 

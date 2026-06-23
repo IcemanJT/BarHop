@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -93,7 +94,8 @@ class BarServiceTest {
     void create_savesBarWithAuthenticatedOwner() {
         CreateBarRequest req = new CreateBarRequest(
                 "Nowy Bar", "Opis", "ul. Testowa 1",
-                new BigDecimal("50.06"), new BigDecimal("19.94"), "18:00-02:00");
+            new BigDecimal("50.06"), new BigDecimal("19.94"),
+            LocalTime.of(18, 0), LocalTime.of(2, 0));
 
         when(barRepository.save(any(Bar.class))).thenReturn(bar);
 
@@ -109,7 +111,7 @@ class BarServiceTest {
     void create_allowsAdminAndSetsOwnerToAdmin() {
         CreateBarRequest req = new CreateBarRequest(
                 "Admin Bar", null, "ul. Admin 1",
-                new BigDecimal("50.06"), new BigDecimal("19.94"), null);
+            new BigDecimal("50.06"), new BigDecimal("19.94"), null, null);
 
         when(barRepository.save(any(Bar.class))).thenReturn(bar);
 
@@ -124,7 +126,7 @@ class BarServiceTest {
     void create_throws403_forRegularUser() {
         CreateBarRequest req = new CreateBarRequest(
                 "Nowy Bar", null, "ul. Testowa 1",
-                new BigDecimal("50.06"), new BigDecimal("19.94"), null);
+            new BigDecimal("50.06"), new BigDecimal("19.94"), null, null);
         AuthPrincipal user = new AuthPrincipal(4L, "user@example.com", "User", UserRole.USER);
 
         assertThatThrownBy(() -> barService.create(req, user))
@@ -138,7 +140,8 @@ class BarServiceTest {
     void update_updatesFieldsAndReturnsResponse() {
         UpdateBarRequest req = new UpdateBarRequest(
                 "Zaktualizowany Bar", "Nowy opis", "ul. Nowa 5",
-                new BigDecimal("50.07"), new BigDecimal("19.95"), "20:00-04:00");
+            new BigDecimal("50.07"), new BigDecimal("19.95"),
+            LocalTime.of(20, 0), LocalTime.of(4, 0));
 
         when(barRepository.findById(1L)).thenReturn(Optional.of(bar));
         when(barRepository.save(bar)).thenReturn(bar);
@@ -147,14 +150,15 @@ class BarServiceTest {
 
         assertThat(bar.getName()).isEqualTo("Zaktualizowany Bar");
         assertThat(bar.getAddress()).isEqualTo("ul. Nowa 5");
-        assertThat(bar.getOpeningHours()).isEqualTo("20:00-04:00");
+        assertThat(bar.getOpensAt()).isEqualTo(LocalTime.of(20, 0));
+        assertThat(bar.getClosesAt()).isEqualTo(LocalTime.of(4, 0));
         verify(barRepository).save(bar);
     }
 
     @Test
     void update_throws403_whenUserIsNotOwnerOrAdmin() {
         UpdateBarRequest req = new UpdateBarRequest(
-                "X", null, "X", null, null, null);
+            "X", null, "X", null, null, null, null);
         AuthPrincipal stranger = new AuthPrincipal(5L, "other@example.com", "Other", UserRole.BAR_OWNER);
 
         when(barRepository.findById(1L)).thenReturn(Optional.of(bar));
@@ -167,7 +171,7 @@ class BarServiceTest {
     @Test
     void update_throws404_whenBarNotFound() {
         UpdateBarRequest req = new UpdateBarRequest(
-                "X", null, "X", null, null, null);
+            "X", null, "X", null, null, null, null);
 
         when(barRepository.findById(99L)).thenReturn(Optional.empty());
 
