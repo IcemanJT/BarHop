@@ -8,6 +8,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 /**
  * Maps the existing {@code bars} table (created in migration V2).
@@ -40,8 +41,11 @@ public class Bar {
     @Column(precision = 9, scale = 6)
     private BigDecimal longitude;
 
-    @Column(name = "opening_hours", length = 255)
-    private String openingHours;
+    @Column(name = "opens_at")
+    private LocalTime opensAt;
+
+    @Column(name = "closes_at")
+    private LocalTime closesAt;
 
     @Column(name = "owner_id")
     private Long ownerId;

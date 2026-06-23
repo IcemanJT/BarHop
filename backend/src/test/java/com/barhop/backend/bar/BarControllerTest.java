@@ -26,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
@@ -72,7 +73,8 @@ class BarControllerTest {
                 "Krakow, Rynek Glowny 1",
                 new BigDecimal("50.061430"),
                 new BigDecimal("19.936580"),
-                "12:00-02:00",
+            LocalTime.of(12, 0),
+            LocalTime.of(2, 0),
                 2L,
                 LocalDateTime.now()
         );
@@ -128,7 +130,8 @@ class BarControllerTest {
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.name").value("Demo Bar"))
                 .andExpect(jsonPath("$.ownerId").value(2))
-                .andExpect(jsonPath("$.openingHours").value("12:00-02:00"));
+            .andExpect(jsonPath("$.opensAt").value("12:00:00"))
+            .andExpect(jsonPath("$.closesAt").value("02:00:00"));
     }
 
     @Test
@@ -171,7 +174,8 @@ class BarControllerTest {
     void create_returns201WithLocationHeader_whenValid() throws Exception {
         CreateBarRequest request = new CreateBarRequest(
                 "Nowy Bar", "Opis", "ul. Testowa 1",
-                new BigDecimal("50.06"), new BigDecimal("19.94"), "18:00-02:00");
+            new BigDecimal("50.06"), new BigDecimal("19.94"),
+            LocalTime.of(18, 0), LocalTime.of(2, 0));
 
         when(barService.create(any(CreateBarRequest.class), any(AuthPrincipal.class))).thenReturn(sampleResponse);
 
@@ -188,7 +192,8 @@ class BarControllerTest {
     void create_returns400_whenNameIsBlank() throws Exception {
         CreateBarRequest invalid = new CreateBarRequest(
                 "", "Opis", "ul. Testowa 1",
-                new BigDecimal("50.06"), new BigDecimal("19.94"), "18:00-02:00");
+            new BigDecimal("50.06"), new BigDecimal("19.94"),
+            LocalTime.of(18, 0), LocalTime.of(2, 0));
 
         mockMvc.perform(post("/api/bars")
                         .with(asBarOwner())
@@ -203,10 +208,12 @@ class BarControllerTest {
     void update_returns200WithUpdatedBar_whenValid() throws Exception {
         UpdateBarRequest request = new UpdateBarRequest(
                 "Zaktualizowany Bar", "Nowy opis", "ul. Nowa 5",
-                new BigDecimal("50.07"), new BigDecimal("19.95"), "20:00-04:00");
+            new BigDecimal("50.07"), new BigDecimal("19.95"),
+            LocalTime.of(20, 0), LocalTime.of(4, 0));
         BarResponse updated = new BarResponse(
                 1L, "Zaktualizowany Bar", "Nowy opis", "ul. Nowa 5",
-                new BigDecimal("50.07"), new BigDecimal("19.95"), "20:00-04:00",
+            new BigDecimal("50.07"), new BigDecimal("19.95"),
+            LocalTime.of(20, 0), LocalTime.of(4, 0),
                 2L, LocalDateTime.now());
 
         when(barService.update(eq(1L), any(UpdateBarRequest.class), any(AuthPrincipal.class))).thenReturn(updated);
@@ -217,14 +224,16 @@ class BarControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Zaktualizowany Bar"))
-                .andExpect(jsonPath("$.openingHours").value("20:00-04:00"));
+            .andExpect(jsonPath("$.opensAt").value("20:00:00"))
+            .andExpect(jsonPath("$.closesAt").value("04:00:00"));
     }
 
     @Test
     void update_returns400_whenAddressIsBlank() throws Exception {
         UpdateBarRequest invalid = new UpdateBarRequest(
                 "Bar", "Opis", "",
-                new BigDecimal("50.07"), new BigDecimal("19.95"), "20:00-04:00");
+            new BigDecimal("50.07"), new BigDecimal("19.95"),
+            LocalTime.of(20, 0), LocalTime.of(4, 0));
 
         mockMvc.perform(put("/api/bars/1")
                         .with(asBarOwner())
@@ -239,7 +248,8 @@ class BarControllerTest {
     void update_returns404_whenBarNotFound() throws Exception {
         UpdateBarRequest request = new UpdateBarRequest(
                 "Bar", "Opis", "ul. Nowa 5",
-                new BigDecimal("50.07"), new BigDecimal("19.95"), "20:00-04:00");
+            new BigDecimal("50.07"), new BigDecimal("19.95"),
+            LocalTime.of(20, 0), LocalTime.of(4, 0));
 
         when(barService.update(eq(99L), any(), any(AuthPrincipal.class)))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Bar not found with id: 99"));
