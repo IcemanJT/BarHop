@@ -33,7 +33,6 @@ export function MapPage() {
     const [locationNotice, setLocationNotice] = useState<string | null>(null);
 
     const loadRequestIdRef = useRef(0);
-    const viewportFetchTimerRef = useRef<number | null>(null);
 
     const selectedBarId = useMemo(() => {
         const value = searchParams.get("bar");
@@ -86,25 +85,9 @@ export function MapPage() {
         void loadBars({type: "nearby", viewport: mapViewport});
     }, [loadBars, mapViewport, searchMode]);
 
-    const handleViewportChange = useCallback(
-        (viewport: MapViewport) => {
-            setMapViewport(viewport);
-
-            if (!locationReady || searchMode === "all") {
-                return;
-            }
-
-            if (viewportFetchTimerRef.current !== null) {
-                window.clearTimeout(viewportFetchTimerRef.current);
-            }
-
-            viewportFetchTimerRef.current = window.setTimeout(() => {
-                viewportFetchTimerRef.current = null;
-                void loadBars({type: "nearby", viewport});
-            }, VIEWPORT_FETCH_DEBOUNCE_MS);
-        },
-        [loadBars, locationReady, searchMode],
-    );
+    const handleViewportChange = useCallback((viewport: MapViewport) => {
+        setMapViewport(viewport);
+    }, []);
 
     const handleBarSelect = useCallback(
         (bar: Bar) => {
@@ -112,14 +95,6 @@ export function MapPage() {
         },
         [setSearchParams],
     );
-
-    useEffect(() => {
-        return () => {
-            if (viewportFetchTimerRef.current !== null) {
-                window.clearTimeout(viewportFetchTimerRef.current);
-            }
-        };
-    }, []);
 
     useEffect(() => {
         void resolveUserLocation().then((outcome) => {
@@ -145,6 +120,18 @@ export function MapPage() {
         }
         void loadBars({type: "all"});
     }, [loadBars, locationReady, searchMode]);
+
+    useEffect(() => {
+        if (!locationReady || searchMode !== "nearby" || !mapViewport) {
+            return;
+        }
+
+        const timer = window.setTimeout(() => {
+            void loadBars({type: "nearby", viewport: mapViewport});
+        }, VIEWPORT_FETCH_DEBOUNCE_MS);
+
+        return () => window.clearTimeout(timer);
+    }, [loadBars, locationReady, searchMode, mapViewport]);
 
     useEffect(() => {
         if (!selectedBarId) {

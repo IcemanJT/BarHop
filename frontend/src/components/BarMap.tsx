@@ -25,9 +25,19 @@ type BarMapProps = {
     className?: string;
 };
 
-function MapViewportTracker({onViewportChange}: { onViewportChange: (viewport: MapViewport) => void }) {
+function MapViewportTracker({
+                                onViewportChange,
+                                resetKey,
+                            }: {
+    onViewportChange: (viewport: MapViewport) => void;
+    resetKey: string;
+}) {
     const map = useMap();
     const lastViewportKeyRef = useRef<string | null>(null);
+
+    useEffect(() => {
+        lastViewportKeyRef.current = null;
+    }, [resetKey]);
 
     const reportViewport = useCallback(() => {
         const size = map.getSize();
@@ -160,7 +170,9 @@ export function BarMap({
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 />
                 <MapViewController viewKey={viewKey} center={center} zoom={zoom}/>
-                {onViewportChange ? <MapViewportTracker onViewportChange={onViewportChange}/> : null}
+                {onViewportChange ? (
+                    <MapViewportTracker onViewportChange={onViewportChange} resetKey={viewKey}/>
+                ) : null}
                 {userLocation ? (
                     <Marker position={[userLocation.lat, userLocation.lng]} icon={userLocationIcon}>
                         <Popup>Twoja lokalizacja</Popup>

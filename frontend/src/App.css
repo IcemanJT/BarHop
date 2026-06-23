@@ -312,6 +312,22 @@ button:disabled {
   gap: 16px;
 }
 
+.time-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.time-picker select {
+  flex: 1;
+  min-width: 0;
+}
+
+.time-picker-separator {
+  color: var(--text-h);
+  font-weight: 700;
+}
+
 .event-form {
   text-align: left;
 }
