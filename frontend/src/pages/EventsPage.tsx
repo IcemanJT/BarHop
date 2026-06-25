@@ -21,31 +21,31 @@ export function EventsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [filters, setFilters] = useState<EventFilterValues>(EMPTY_EVENT_FILTERS);
   const [selectedBarId, setSelectedBarId] = useState<string>("");
-  const [manageableBars, setManageableBars] = useState<Bar[]>([]);
+  const [bars, setBars] = useState<Bar[]>([]);
 
   useEffect(() => {
-    if (!user || (user.role !== "ADMIN" && user.role !== "BAR_OWNER")) {
-      setManageableBars([]);
+    if (!user) {
+      setBars([]);
       return;
     }
     apiClient
-        .get<Bar[]>("/bars/mine")
-        .then((response) => setManageableBars(response.data))
-        .catch(() => setManageableBars([]));
+        .get<Bar[]>("/bars")
+        .then((response) => setBars(response.data))
+        .catch(() => setBars([]));
   }, [user]);
 
   useEffect(() => {
-    if (manageableBars.length === 0) {
+    if (bars.length === 0) {
       setSelectedBarId("");
       return;
     }
     setSelectedBarId((current) => {
-      if (current && manageableBars.some((bar) => String(bar.id) === current)) {
+      if (current && bars.some((bar) => String(bar.id) === current)) {
         return current;
       }
-      return String(manageableBars[0].id);
+      return String(bars[0].id);
     });
-  }, [manageableBars]);
+  }, [bars]);
 
   const participationByEventId = useMemo(
     () => new Map(participations.map((participation) => [participation.eventId, participation])),
@@ -160,11 +160,11 @@ export function EventsPage() {
         <p>Przeglądaj aktywne wydarzenia, filtruj po barze, kategorii lub dacie i dołączaj do listy.</p>
       </section>
 
-      {manageableBars.length > 0 ? (
+      {user && bars.length > 0 ? (
         <section className="create-event-launcher">
           <div>
-            <h2>Dodaj event do swojego baru</h2>
-            <p>Tylko dla właścicieli lokali i adminów.</p>
+            <h2>Dodaj event do baru</h2>
+            <p>Wybierz bar i utwórz nowe wydarzenie.</p>
           </div>
           <div className="create-event-controls">
             <label>
@@ -173,7 +173,7 @@ export function EventsPage() {
                 value={selectedBarId}
                 onChange={(event) => setSelectedBarId(event.target.value)}
               >
-                {manageableBars.map((bar) => (
+                {bars.map((bar) => (
                   <option key={bar.id} value={String(bar.id)}>
                     {bar.name}
                   </option>

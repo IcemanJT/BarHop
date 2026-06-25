@@ -4,7 +4,6 @@ import { apiClient } from "../api/apiClient";
 import { useAuth } from "../auth/AuthContext";
 import { EventList, type EventWithCapacity } from "../components/EventList";
 import type { Bar, Capacity, Event } from "../types/auth";
-import {canManageBar} from "../utils/barPermissions";
 
 export function BarEventsPage() {
   const { barId } = useParams();
@@ -14,7 +13,7 @@ export function BarEventsPage() {
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-    const canCreate = canManageBar(user, bar);
+    const canCreate = !!user;
 
   useEffect(() => {
     if (!barId) {

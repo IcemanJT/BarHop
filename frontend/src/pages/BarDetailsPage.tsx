@@ -16,6 +16,7 @@ export function BarDetailsPage() {
     const [error, setError] = useState<string | null>(null);
 
     const canManage = canManageBar(user, bar);
+    const canCreateEvent = !!user;
 
     useEffect(() => {
         if (!id) {
@@ -61,14 +62,14 @@ export function BarDetailsPage() {
                 <div className="event-list">
                     <BarDetails bar={bar}>
                         {canManage ? (
-                            <div className="event-actions">
-                                <Link className="button-link secondary" to={`/admin/bars/${bar.id}/edit`}>
-                                    Edytuj bar
-                                </Link>
-                                <Link className="button-link" to={`/bars/${bar.id}/events/new`}>
-                                    + Dodaj event
-                                </Link>
-                            </div>
+                            <Link className="button-link secondary" to={`/admin/bars/${bar.id}/edit`}>
+                                Edytuj bar
+                            </Link>
+                        ) : null}
+                        {canCreateEvent ? (
+                            <Link className="button-link" to={`/bars/${bar.id}/events/new`}>
+                                + Dodaj event
+                            </Link>
                         ) : null}
                     </BarDetails>
 

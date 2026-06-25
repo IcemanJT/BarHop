@@ -54,9 +54,8 @@ export function BarDetails({bar, children}: BarDetailsProps) {
                 <Link className="button-link secondary" to={`/map?bar=${bar.id}`}>
                     Pokaż na mapie
                 </Link>
+                {children}
             </div>
-
-            {children}
         </article>
     );
 }
