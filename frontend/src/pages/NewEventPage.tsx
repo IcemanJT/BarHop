@@ -5,7 +5,6 @@ import { apiClient } from "../api/apiClient";
 import { useAuth } from "../auth/AuthContext";
 import { EventForm, type EventFormValues } from "../components/EventForm";
 import type { Bar, Event } from "../types/auth";
-import {canManageBar} from "../utils/barPermissions";
 
 export function NewEventPage() {
   const { barId } = useParams();
@@ -52,16 +51,6 @@ export function NewEventPage() {
       </main>
     );
   }
-
-    if (!canManageBar(user, bar)) {
-        return (
-            <main className="auth-card">
-                <h1>Nowy event</h1>
-                <p>Tylko właściciel tego baru lub administrator może dodawać tu eventy.</p>
-                <Link to={`/bars/${bar.id}/events`}>Wróć do eventów baru</Link>
-            </main>
-        );
-    }
 
   const handleSubmit = (values: EventFormValues) => {
     if (!barId) {

@@ -6,7 +6,6 @@ import {BarMap} from "../components/BarMap";
 import {EventList, type EventWithCapacity} from "../components/EventList";
 import {NearbyBarsList} from "../components/NearbyBarsList";
 import type {Bar, Capacity, Event} from "../types/auth";
-import {canManageBar} from "../utils/barPermissions";
 import {resolveUserLocation} from "../utils/geolocation";
 import type {MapViewport} from "../utils/mapViewport";
 
@@ -160,7 +159,7 @@ export function MapPage() {
     }, [selectedBarId]);
 
     const selectedBar = bars.find((bar) => bar.id === selectedBarId) ?? null;
-    const canCreateEventForSelectedBar = canManageBar(user, selectedBar);
+    const canCreateEventForSelectedBar = !!user && !!selectedBar;
     const canRefresh = locationReady && (searchMode === "all" || mapViewport !== null);
 
     return (
