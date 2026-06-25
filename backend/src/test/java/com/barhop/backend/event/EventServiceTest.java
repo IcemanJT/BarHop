@@ -89,8 +89,8 @@ class EventServiceTest {
         return new AuthPrincipal(3L, "admin@example.com", "Admin", UserRole.ADMIN);
     }
 
-    private AuthPrincipal stranger() {
-        return new AuthPrincipal(5L, "other@example.com", "Other", UserRole.BAR_OWNER);
+    private AuthPrincipal regularUser() {
+        return new AuthPrincipal(5L, "user@example.com", "User", UserRole.USER);
     }
 
     @Test
@@ -255,12 +255,24 @@ class EventServiceTest {
     }
 
     @Test
-    void create_throws403_whenUserIsNotBarOwnerOrAdmin() {
+    void create_throws401_whenUserNotAuthenticated() {
         when(barRepository.findById(1L)).thenReturn(Optional.of(bar));
 
-        assertThatThrownBy(() -> eventService.create(1L, createRequest(FUTURE_START, FUTURE_END), stranger()))
+        assertThatThrownBy(() -> eventService.create(1L, createRequest(FUTURE_START, FUTURE_END), null))
                 .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("Only the bar owner or admin");
+            .hasMessageContaining("Authentication required");
+
+        verify(eventRepository, never()).save(any());
+    }
+
+    @Test
+    void create_allowsRegularUser() {
+        when(barRepository.findById(1L)).thenReturn(Optional.of(bar));
+        when(eventRepository.save(any(Event.class))).thenReturn(activeEvent);
+
+        EventResponse result = eventService.create(1L, createRequest(FUTURE_START, FUTURE_END), regularUser());
+
+        assertThat(result.title()).isEqualTo("Quiz Night");
     }
 
     @Test

@@ -77,7 +77,7 @@ public class EventController {
 
     @Operation(
             summary = "Create an event in a bar",
-            description = "Only the bar owner or admin may create events (secured via JWT once auth module is in place)."
+        description = "Any authenticated user may create an event in a bar."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Event created"),

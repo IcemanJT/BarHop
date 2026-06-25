@@ -59,7 +59,7 @@ public class EventService {
     public EventResponse create(Long barId, CreateEventRequest req, AuthPrincipal principal) {
         Bar bar = barRepository.findById(barId).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bar not found with id: " + barId));
-        BarAuthorization.assertCanManageBar(principal, bar);
+        BarAuthorization.assertAuthenticated(principal);
 
         validateTimes(req.startTime(), req.endTime());
         validateStartTimeInFuture(req.startTime());

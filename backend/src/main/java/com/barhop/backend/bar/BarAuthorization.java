@@ -10,10 +10,14 @@ public final class BarAuthorization {
     private BarAuthorization() {
     }
 
-    public static void assertCanManageBar(AuthPrincipal principal, Bar bar) {
+    public static void assertAuthenticated(AuthPrincipal principal) {
         if (principal == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
         }
+    }
+
+    public static void assertCanManageBar(AuthPrincipal principal, Bar bar) {
+        assertAuthenticated(principal);
         if (principal.role() == UserRole.ADMIN) {
             return;
         }
@@ -22,7 +26,7 @@ public final class BarAuthorization {
         }
         throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
-                "Only the bar owner or admin may manage events for this bar"
+            "Only the bar owner or admin may manage this bar"
         );
     }
 
