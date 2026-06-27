@@ -1,4 +1,4 @@
-import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
 import { UserMenu } from "./components/UserMenu";
 import {BarDetailsPage} from "./pages/BarDetailsPage";
@@ -19,6 +19,8 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import "./App.css";
 
+const navLinkClass = ({ isActive }: { isActive: boolean }) => (isActive ? "nav-link active" : "nav-link");
+
 function App() {
   return (
     <AuthProvider>
@@ -26,13 +28,25 @@ function App() {
         <nav className="top-nav">
           <div className="nav-links">
             <Link className="brand-link" to="/">
+              <span className="brand-mark" aria-hidden="true">
+                BH
+              </span>
               BarHop
             </Link>
-            <Link to="/map">Mapa</Link>
-            <Link to="/bars">Bary</Link>
-            <Link to="/events">Eventy</Link>
-            <Link to="/my-events">Moje eventy</Link>
-            <Link to="/health">Health</Link>
+            <div className="primary-nav">
+              <NavLink className={navLinkClass} to="/map">
+                Mapa
+              </NavLink>
+              <NavLink className={navLinkClass} to="/bars">
+                Bary
+              </NavLink>
+              <NavLink className={navLinkClass} to="/events">
+                Eventy
+              </NavLink>
+              <NavLink className={navLinkClass} to="/my-events">
+                Moje eventy
+              </NavLink>
+            </div>
           </div>
           <UserMenu />
         </nav>
