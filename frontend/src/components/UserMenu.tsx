@@ -1,9 +1,19 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 
+function getInitials(displayName: string) {
+  const initials = displayName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("");
+
+  return initials || "BH";
+}
+
 export function UserMenu() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
 
   if (!user) {
     return (
@@ -17,18 +27,9 @@ export function UserMenu() {
 
   return (
     <div className="user-menu">
-      <span>{user.displayName}</span>
-      <Link to="/profile">Profil</Link>
-      <Link to="/my-events">Moje eventy</Link>
-      <button
-        type="button"
-        onClick={() => {
-          logout();
-          navigate("/");
-        }}
-      >
-        Wyloguj
-      </button>
+      <NavLink className="user-avatar-link" to="/profile" aria-label="Profil użytkownika">
+        {getInitials(user.displayName)}
+      </NavLink>
     </div>
   );
 }
