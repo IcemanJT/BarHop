@@ -689,6 +689,61 @@ button:disabled {
   font-size: 14px;
 }
 
+.bar-map-legend {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 1000;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: var(--text-h);
+  background: rgba(15, 12, 28, 0.88);
+  font-size: 13px;
+}
+
+.bar-map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bar-map-legend-pin {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid white;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+}
+
+.bar-map-legend-pin.registered {
+  background: #22c55e;
+}
+
+.bar-marker-registered-events {
+  display: grid;
+  gap: 6px;
+}
+
+.bar-marker-registered-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bar-marker-registered-events ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.bar-marker-registered-events li + li {
+  margin-top: 4px;
+}
+
 .bar-map-marker,
 .user-location-marker {
   background: transparent;
@@ -711,6 +766,11 @@ button:disabled {
   height: 26px;
   background: #af35ff;
   box-shadow: 0 12px 24px rgba(175, 53, 255, 0.4);
+}
+
+.bar-map-pin.registered {
+  background: #22c55e;
+  box-shadow: 0 10px 20px rgba(34, 197, 94, 0.35);
 }
 
 .user-map-pin {

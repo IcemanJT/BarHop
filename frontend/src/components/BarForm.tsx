@@ -1,5 +1,5 @@
-import {useState} from "react";
 import type {FormEvent} from "react";
+import {useState} from "react";
 import {BarLocationPicker} from "./BarLocationPicker";
 import {TimePicker} from "./TimePicker";
 import type {Bar, BarFormValues} from "../types/auth";
@@ -61,6 +61,7 @@ export function BarForm({
     const [validationError, setValidationError] = useState<string | null>(null);
     const [geocoding, setGeocoding] = useState(false);
     const [geocodeNotice, setGeocodeNotice] = useState<string | null>(null);
+    const [mapRecenterKey, setMapRecenterKey] = useState(0);
 
     const location = parseLocation(values);
 
@@ -91,6 +92,7 @@ export function BarForm({
                 return null;
             }
             setLocation({lat: result.lat, lng: result.lng});
+            setMapRecenterKey((current) => current + 1);
             setGeocodeNotice(`Znaleziono: ${result.displayName}`);
             return result;
         } catch {
@@ -191,7 +193,11 @@ export function BarForm({
             </div>
             {geocodeNotice ? <p className="page-message bar-form-geocode-notice">{geocodeNotice}</p> : null}
 
-            <BarLocationPicker location={location} onLocationChange={setLocation}/>
+            <BarLocationPicker
+                location={location}
+                onLocationChange={setLocation}
+                recenterKey={mapRecenterKey}
+            />
 
             <label>
                 Opis
