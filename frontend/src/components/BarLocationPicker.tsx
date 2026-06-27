@@ -1,4 +1,4 @@
-import {useEffect} from "react";
+import {useEffect, useMemo, useRef} from "react";
 import {MapContainer, Marker, TileLayer, useMap, useMapEvents} from "react-leaflet";
 import type {LatLngExpression} from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -13,14 +13,31 @@ type BarLocation = {
 type BarLocationPickerProps = {
     location: BarLocation | null;
     onLocationChange: (location: BarLocation) => void;
+    recenterKey?: number;
 };
 
-function MapViewport({center, zoom}: { center: LatLngExpression; zoom: number }) {
+function MapViewport({
+                         viewKey,
+                         center,
+                         zoom,
+                     }: {
+    viewKey: string;
+    center: LatLngExpression;
+    zoom: number;
+}) {
     const map = useMap();
+    const lastViewKeyRef = useRef<string | null>(null);
 
     useEffect(() => {
-        map.setView(center, zoom, {animate: true});
-    }, [center, map, zoom]);
+        if (lastViewKeyRef.current === viewKey) {
+            return;
+        }
+
+        const shouldAnimate = lastViewKeyRef.current !== null;
+        lastViewKeyRef.current = viewKey;
+
+        map.setView(center, zoom, {animate: shouldAnimate});
+    }, [viewKey, center, zoom, map]);
 
     return null;
 }
@@ -38,10 +55,16 @@ function MapClickHandler({onLocationChange}: { onLocationChange: (location: BarL
     return null;
 }
 
-export function BarLocationPicker({location, onLocationChange}: BarLocationPickerProps) {
-    const center: LatLngExpression = location
-        ? [location.lat, location.lng]
-        : [DEFAULT_MAP_CENTER.lat, DEFAULT_MAP_CENTER.lng];
+export function BarLocationPicker({location, onLocationChange, recenterKey = 0}: BarLocationPickerProps) {
+    const viewKey = `recenter:${recenterKey}`;
+
+    const center = useMemo<LatLngExpression>(() => {
+        if (location) {
+            return [location.lat, location.lng];
+        }
+        return [DEFAULT_MAP_CENTER.lat, DEFAULT_MAP_CENTER.lng];
+    }, [location?.lat, location?.lng]);
+
     const zoom = location ? 16 : 12;
 
     return (
@@ -56,7 +79,7 @@ export function BarLocationPicker({location, onLocationChange}: BarLocationPicke
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 />
-                <MapViewport center={center} zoom={zoom}/>
+                <MapViewport viewKey={viewKey} center={center} zoom={zoom}/>
                 <MapClickHandler onLocationChange={onLocationChange}/>
                 {location ? (
                     <Marker

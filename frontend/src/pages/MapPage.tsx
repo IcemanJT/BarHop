@@ -5,9 +5,10 @@ import {useAuth} from "../auth/AuthContext";
 import {BarMap} from "../components/BarMap";
 import {EventList, type EventWithCapacity} from "../components/EventList";
 import {NearbyBarsList} from "../components/NearbyBarsList";
-import type {Bar, Capacity, Event} from "../types/auth";
+import type {Bar, Capacity, Event, UserEvent} from "../types/auth";
 import {resolveUserLocation} from "../utils/geolocation";
 import type {MapViewport} from "../utils/mapViewport";
+import {groupFutureRegisteredEventsByBar} from "../utils/userEvents";
 
 const VIEWPORT_FETCH_DEBOUNCE_MS = 300;
 
@@ -30,8 +31,12 @@ export function MapPage() {
     const [eventsFetching, setEventsFetching] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [locationNotice, setLocationNotice] = useState<string | null>(null);
+    const [userEvents, setUserEvents] = useState<UserEvent[]>([]);
+    const [registeredBars, setRegisteredBars] = useState<Bar[]>([]);
+    const [mapFocusKey, setMapFocusKey] = useState(0);
 
     const loadRequestIdRef = useRef(0);
+    const registeredBarsRequestIdRef = useRef(0);
 
     const selectedBarId = useMemo(() => {
         const value = searchParams.get("bar");
@@ -39,6 +44,21 @@ export function MapPage() {
     }, [searchParams]);
 
     const canManageBars = !!user && (user.role === "ADMIN" || user.role === "BAR_OWNER");
+
+    const registeredEventsByBarId = useMemo(
+        () => groupFutureRegisteredEventsByBar(userEvents),
+        [userEvents],
+    );
+
+    const displayBars = useMemo(() => {
+        const byId = new Map(bars.map((bar) => [bar.id, bar]));
+        for (const bar of registeredBars) {
+            if (!byId.has(bar.id)) {
+                byId.set(bar.id, bar);
+            }
+        }
+        return [...byId.values()];
+    }, [bars, registeredBars]);
 
     const loadBars = useCallback(async (request: BarLoadRequest) => {
         const requestId = ++loadRequestIdRef.current;
@@ -91,9 +111,57 @@ export function MapPage() {
     const handleBarSelect = useCallback(
         (bar: Bar) => {
             setSearchParams({bar: String(bar.id)});
+            setMapFocusKey((current) => current + 1);
         },
         [setSearchParams],
     );
+
+    useEffect(() => {
+        if (!user) {
+            setUserEvents([]);
+            return;
+        }
+
+        apiClient
+            .get<UserEvent[]>("/users/me/events")
+            .then((response) => setUserEvents(response.data))
+            .catch(() => setUserEvents([]));
+    }, [user]);
+
+    useEffect(() => {
+        if (!user || registeredEventsByBarId.size === 0) {
+            setRegisteredBars([]);
+            return;
+        }
+
+        const missingBarIds = [...registeredEventsByBarId.keys()].filter(
+            (barId) => !bars.some((bar) => bar.id === barId),
+        );
+        if (missingBarIds.length === 0) {
+            setRegisteredBars([]);
+            return;
+        }
+
+        const requestId = ++registeredBarsRequestIdRef.current;
+
+        Promise.all(
+            missingBarIds.map((barId) =>
+                apiClient.get<Bar>(`/bars/${barId}`).then((response) => response.data),
+            ),
+        )
+            .then((loadedBars) => {
+                if (requestId !== registeredBarsRequestIdRef.current) {
+                    return;
+                }
+                setRegisteredBars(loadedBars);
+            })
+            .catch(() => {
+                if (requestId !== registeredBarsRequestIdRef.current) {
+                    return;
+                }
+                setRegisteredBars([]);
+            });
+    }, [bars, registeredEventsByBarId, user]);
 
     useEffect(() => {
         void resolveUserLocation().then((outcome) => {
@@ -176,15 +244,13 @@ export function MapPage() {
 
             <div className="map-layout">
                 <section className="map-panel">
-                    {!locationReady || fetching ? (
-                        <p className="page-message">
-                            {!locationReady ? "Ładowanie mapy..." : "Ładowanie barów..."}
-                        </p>
-                    ) : null}
+                    {!locationReady ? <p className="page-message">Ładowanie mapy...</p> : null}
                     <BarMap
-                        bars={bars}
+                        bars={displayBars}
                         selectedBarId={selectedBarId}
                         userLocation={userLocation}
+                        registeredEventsByBarId={user ? registeredEventsByBarId : undefined}
+                        mapFocusKey={mapFocusKey}
                         onBarSelect={handleBarSelect}
                         onViewportChange={handleViewportChange}
                     />

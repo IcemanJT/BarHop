@@ -1,12 +1,26 @@
 import L from "leaflet";
 
-const barIconHtml = (selected: boolean) =>
-    `<span class="bar-map-pin${selected ? " selected" : ""}"></span>`;
+type BarIconOptions = {
+    selected?: boolean;
+    registered?: boolean;
+};
 
-export function createBarIcon(selected = false) {
+const barIconHtml = ({selected = false, registered = false}: BarIconOptions) => {
+    const classes = ["bar-map-pin"];
+    if (selected) {
+        classes.push("selected");
+    } else if (registered) {
+        classes.push("registered");
+    }
+    return `<span class="${classes.join(" ")}"></span>`;
+};
+
+export function createBarIcon(options: BarIconOptions | boolean = {}) {
+    const normalized = typeof options === "boolean" ? {selected: options} : options;
+
     return L.divIcon({
         className: "bar-map-marker",
-        html: barIconHtml(selected),
+        html: barIconHtml(normalized),
         iconSize: [28, 28],
         iconAnchor: [14, 28],
         popupAnchor: [0, -24],
