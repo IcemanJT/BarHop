@@ -22,11 +22,42 @@ Users can:
 ## Project structure
 
 ```text
-barhop/
-  backend/
-  frontend/
-  docs/
-  docker-compose.yml
+BarHop/
+├── backend/                    # Spring Boot backend
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/com/barhop/
+│   │   │   │   ├── backend/
+│   │   │   │   │   ├── auth/           # authentication, JWT, login/register
+│   │   │   │   │   ├── bar/            # bar domain, API, DTOs
+│   │   │   │   │   ├── event/          # event domain, API, DTOs
+│   │   │   │   │   ├── participation/  # event participation logic
+│   │   │   │   │   └── user/           # users, profiles, roles
+│   │   │   │   ├── common/             # shared controllers/utilities
+│   │   │   │   └── config/             # security and OpenAPI config
+│   │   │   └── resources/              # application config and migrations
+│   │   └── test/                       # backend tests
+│   ├── Dockerfile
+│   ├── mvnw
+│   └── pom.xml
+├── frontend/                   # React + TypeScript frontend
+│   ├── src/
+│   │   ├── api/                # API client configuration
+│   │   ├── auth/               # frontend auth context
+│   │   ├── components/         # reusable UI components
+│   │   ├── pages/              # application pages/routes
+│   │   ├── types/              # shared TypeScript types
+│   │   ├── utils/              # frontend utility functions
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   ├── Dockerfile
+│   ├── package.json
+│   └── vite.config.ts
+├── docs/
+│   └── git-workflow.md
+├── docker-compose.yml          # local full-stack runtime
+├── README.md
+└── .env.example
 ```
 
 ## Running locally
