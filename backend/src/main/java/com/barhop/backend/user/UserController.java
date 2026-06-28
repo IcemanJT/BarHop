@@ -39,6 +39,22 @@ public class UserController {
         return UserDto.from(userRepository.save(user));
     }
 
+    @PutMapping("/me/role")
+    public UserDto updateMyRole(
+            @AuthenticationPrincipal AuthPrincipal principal,
+            @Valid @RequestBody UpdateProfileRoleRequest request
+    ) {
+        User user = getCurrentUser(principal);
+        if (user.getRole() == UserRole.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin role cannot be changed here");
+        }
+        if (request.role() != UserRole.USER && request.role() != UserRole.BAR_OWNER) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only USER or BAR_OWNER roles are allowed");
+        }
+        user.setRole(request.role());
+        return UserDto.from(userRepository.save(user));
+    }
+
     @GetMapping("/me/events")
     public List<UserEventDto> getMyEvents(@AuthenticationPrincipal AuthPrincipal principal) {
         return jdbcTemplate.query(
