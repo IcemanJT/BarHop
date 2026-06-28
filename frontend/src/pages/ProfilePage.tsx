@@ -2,10 +2,22 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import type { UserRole } from "../types/auth";
 
-function formatRole(role: string) {
-  return role === "USER" ? "Użytkownik" : role;
+function formatRole(role: UserRole) {
+  if (role === "USER") {
+    return "Użytkownik";
+  }
+  if (role === "BAR_OWNER") {
+    return "Właściciel baru";
+  }
+  return role;
 }
+
+const SELECTABLE_ROLES: { value: UserRole; label: string }[] = [
+  { value: "USER", label: "Użytkownik" },
+  { value: "BAR_OWNER", label: "Właściciel baru" },
+];
 
 function formatAuthProvider(provider: string) {
   return provider === "GOOGLE" ? "Google" : provider;
@@ -23,11 +35,37 @@ function getInitials(displayName: string) {
 }
 
 export function ProfilePage() {
-  const { user, loading, updateProfile, logout } = useAuth();
+  const { user, loading, updateProfile, updateRole, logout } = useAuth();
   const navigate = useNavigate();
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [roleMessage, setRoleMessage] = useState<string | null>(null);
+  const [roleError, setRoleError] = useState<string | null>(null);
+  const [roleSaving, setRoleSaving] = useState(false);
+
+  async function handleRoleChange(nextRole: UserRole) {
+    if (!user || user.role === nextRole || user.role === "ADMIN") {
+      return;
+    }
+
+    setRoleMessage(null);
+    setRoleError(null);
+    setRoleSaving(true);
+
+    try {
+      await updateRole(nextRole);
+      setRoleMessage(
+        nextRole === "BAR_OWNER"
+          ? "Możesz teraz dodawać i zarządzać barami."
+          : "Konto ustawione jako zwykły użytkownik.",
+      );
+    } catch {
+      setRoleError("Nie udało się zmienić typu konta.");
+    } finally {
+      setRoleSaving(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -63,7 +101,7 @@ export function ProfilePage() {
     <main className="profile-page">
       <section className="profile-hero">
         <h1>Profil</h1>
-        <p>Zarządzaj nazwą widoczną w BarHop i sprawdź szczegóły swojego konta.</p>
+        <p>Zarządzaj nazwą widoczną, typem konta i sprawdź szczegóły logowania.</p>
       </section>
 
       <section className="profile-layout">
@@ -78,9 +116,32 @@ export function ProfilePage() {
             <p>{user.email}</p>
           </div>
           <div className="profile-badges">
-            <span>{formatRole(user.role)}</span>
-            <span>{formatAuthProvider(user.authProvider)}</span>
+            <span className="profile-badge-auth">{formatAuthProvider(user.authProvider)}</span>
           </div>
+          {user.role !== "ADMIN" ? (
+            <div className="profile-role-picker">
+              <span className="profile-role-picker-label">Typ konta</span>
+              <div className="profile-role-options" role="group" aria-label="Typ konta">
+                {SELECTABLE_ROLES.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={user.role === option.value ? "is-active" : undefined}
+                    disabled={roleSaving}
+                    onClick={() => handleRoleChange(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              {roleMessage ? <p className="profile-role-feedback form-success">{roleMessage}</p> : null}
+              {roleError ? <p className="profile-role-feedback form-error">{roleError}</p> : null}
+            </div>
+          ) : (
+            <div className="profile-badges profile-badges--single">
+              <span>{formatRole(user.role)}</span>
+            </div>
+          )}
         </article>
 
         <article className="profile-card">

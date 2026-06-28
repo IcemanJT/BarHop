@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { apiClient } from "../api/apiClient";
-import type { AuthResponse, User } from "../types/auth";
+import type { AuthResponse, User, UserRole } from "../types/auth";
 
 type AuthContextValue = {
   user: User | null;
@@ -9,6 +9,7 @@ type AuthContextValue = {
   loading: boolean;
   loginWithGoogle: (credential: string) => Promise<void>;
   updateProfile: (displayName: string) => Promise<void>;
+  updateRole: (role: UserRole) => Promise<void>;
   logout: () => void;
 };
 
@@ -55,6 +56,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async updateProfile(displayName) {
         const response = await apiClient.put<User>("/users/me", { displayName });
+        setUser(response.data);
+      },
+      async updateRole(role) {
+        const response = await apiClient.put<User>("/users/me/role", { role });
         setUser(response.data);
       },
       logout() {

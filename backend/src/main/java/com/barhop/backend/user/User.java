@@ -87,6 +87,10 @@ public class User {
         this.displayName = displayName;
     }
 
+    public void setRole(UserRole role) {
+        this.role = role;
+    }
+
     public void setAuthProvider(AuthProvider authProvider) {
         this.authProvider = authProvider;
     }
